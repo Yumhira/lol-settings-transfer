@@ -71,4 +71,6 @@ Code comments are in French. To fix or add a translation, edit `src/texts.py`.
 
 ---
 
+LoL - Settings Transfer was created under Riot Games' ["Legal Jibber Jabber"](https://www.riotgames.com/en/legal) policy using assets owned by Riot Games. Riot Games does not endorse or sponsor this project.
+
 LoL - Settings Transfer isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games and all associated properties are trademarks or registered trademarks of Riot Games, Inc.

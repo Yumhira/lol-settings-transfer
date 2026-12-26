@@ -63,4 +63,6 @@ Le détail des dossiers est dans le [README anglais](README.md#build-it-yourself
 
 ---
 
+LoL - Settings Transfer was created under Riot Games' ["Legal Jibber Jabber"](https://www.riotgames.com/en/legal) policy using assets owned by Riot Games. Riot Games does not endorse or sponsor this project.
+
 LoL - Settings Transfer n'est pas approuvé par Riot Games et ne reflète pas les opinions de Riot Games ni de quiconque participe officiellement à la production ou à la gestion de ses jeux. Riot Games et les éléments associés sont des marques de Riot Games, Inc.
