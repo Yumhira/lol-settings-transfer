@@ -52,16 +52,7 @@ Le client LoL ne donne pas accès à ces réglages, il faut donc les faire dans 
 - **Il n'est pas officiel.** Riot Games ne l'a ni vérifié ni approuvé, tu l'utilises donc à tes risques.
 - **Il est tout récent.** La version 1.0 a déjà copié les touches et les réglages de jeu entre de vrais comptes. Les pages de runes aussi. Les sets d'objets n'ont été testés qu'avec un faux client LoL pour l'instant. En cas de souci, ouvre une issue et colle le rapport.
 
-## Le compiler toi-même
-
-Il faut Python 3, et MinGW-w64 pour le `.exe`. Sans lui, tu n'as que le `.cmd` : le même outil en un seul script lisible, qui sert aussi aux tests.
-
-```
-python3 build.py             # résultat dans dist/
-pwsh tests/engine.ps1        # transfert, annulation et rapports, avec un faux client LoL
-```
-
-Le détail des dossiers est dans le [README anglais](README.md#build-it-yourself). Pour corriger ou ajouter une traduction, modifie `src/texts.py`.
+## Licence
 
 Le code est sous [licence MIT](LICENSE). Elle ne couvre pas les images de League of Legends, qui appartiennent à Riot Games.
 

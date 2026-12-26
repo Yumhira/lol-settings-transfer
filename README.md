@@ -52,25 +52,6 @@ The LoL client doesn't give access to these settings, so you set them in the gam
 - **It is unofficial.** Riot Games hasn't reviewed or approved it, so use it at your own risk.
 - **It is new.** Version 1.0 has copied hotkeys and game settings between real accounts. Rune pages have been copied too. Item sets have only been tested against a simulated LoL client so far. If something goes wrong, open an issue and paste the report.
 
-## Build it yourself
-
-You need Python 3, and MinGW-w64 for the `.exe`. Without it, you only get the `.cmd`: the same tool as one readable script, also used by the tests.
-
-```
-python3 build.py             # result in dist/
-pwsh tests/engine.ps1        # transfer, undo and reports, against a fake LoL client
-```
-
-| Folder | Content |
-| --- | --- |
-| `src/engine.ps1` | Reads, writes and checks the settings through the client |
-| `src/window.xaml`, `src/window.ps1` | The window |
-| `src/display.ps1`, `src/texts.py` | Report and translations |
-| `launcher/` | The small program that starts the script from the `.exe` |
-| `tests/` | The fake LoL client and the tests |
-
-Code comments are in French. To fix or add a translation, edit `src/texts.py`.
-
 ## Privacy
 
 This tool has no account, no statistics and no server of its own. It makes two kinds of connections:
