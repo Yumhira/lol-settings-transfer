@@ -17,7 +17,9 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE previous, PWSTR args, int show
     swprintf(command, 1024, L"\"%ls\" -NoProfile -STA -Command \"$t = [IO.File]::ReadAllText($env:SELF, [Text.Encoding]::UTF8); "
         L"$a = $t.LastIndexOf('#LOL-SCRIPT#', [StringComparison]::Ordinal); "
         L". ([scriptblock]::Create($t.Substring($a, $t.LastIndexOf('#LOL-END#', [StringComparison]::Ordinal) - $a)))\"", shell);
-    STARTUPINFOW start = { .cb = sizeof start, .dwFlags = STARTF_FORCEONFEEDBACK };
+    // Un identifiant propre à l'outil : sans lui, la barre des tâches montre l'icône de PowerShell.
+    wchar_t id[] = L"Yumhira.LoLSettingsTransfer";
+    STARTUPINFOW start = { .cb = sizeof start, .lpTitle = id, .dwFlags = STARTF_FORCEONFEEDBACK | STARTF_TITLEISAPPID };
     PROCESS_INFORMATION process;
     if (!CreateProcessW(shell, command, NULL, NULL, FALSE, CREATE_NO_WINDOW, NULL, NULL, &start, &process)) return fail();
     CloseHandle(process.hThread); CloseHandle(process.hProcess);
