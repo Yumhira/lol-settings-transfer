@@ -1,0 +1,63 @@
+name: Build and test
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: sudo apt-get update && sudo apt-get install -y gcc-mingw-w64-x86-64
+      - run: python3 build.py
+      - run: pwsh tests/engine.ps1
+      - uses: actions/upload-artifact@v7
+        with:
+          name: tool
+          path: dist/
+          if-no-files-found: error
+
+  windows:
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: tool
+          path: dist
+      # "powershell" est Windows PowerShell 5.1, celui de tous les PC.
+      - run: ./tests/engine.ps1
+        shell: powershell
+      - run: ./tests/window.ps1 shots
+        shell: powershell
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: screenshots
+          path: shots/
+
+  # Un tag comme v1.0 publie le zip dans Releases.
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [build, windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: tool
+          path: dist
+      - run: gh release create "$TAG" "dist/LoL - Settings Transfer.zip" --title "LoL - Settings Transfer $TAG" --notes-file docs/release-notes.md --prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
