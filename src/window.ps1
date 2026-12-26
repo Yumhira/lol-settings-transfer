@@ -73,12 +73,20 @@ try {
         $boxes[$cat] = $box
         $null = $ui.Tiles.Children.Add($box)
     }
+    # Les instructions : des ronds numérotés reliés par un trait. Or pour le compte A, bleu-vert pour le compte B.
     foreach ($i in 1..5) {
-        $number = New-Object Windows.Controls.Border -Property @{ Width = 32; Height = 32; CornerRadius = 16; Background = & $color '#3A3524'; Margin = '0,0,16,0'; VerticalAlignment = 'Top'
-            Child = New-Object Windows.Controls.TextBlock -Property @{ Text = "$i"; Foreground = & $color '#E6CD98'; FontWeight = 'Bold'; HorizontalAlignment = 'Center'; VerticalAlignment = 'Center' } }
-        $row = New-Object Windows.Controls.DockPanel -Property @{ Margin = '0,0,0,12' }
-        $null = $row.Children.Add($number)
-        $null = $row.Children.Add((New-Object Windows.Controls.TextBlock -Property @{ TextWrapping = 'Wrap'; VerticalAlignment = 'Center'; LineHeight = 20; FontSize = 14 }))
+        $a = $i -le 2
+        $rail = New-Object Windows.Controls.Grid -Property @{ Width = 42; Margin = '0,0,20,0' }
+        if ($i -lt 5) { $null = $rail.Children.Add((New-Object Windows.Shapes.Rectangle -Property @{ Width = 2; Fill = & $color '#24407A'; HorizontalAlignment = 'Center'; Margin = '0,42,0,0' })) }
+        $null = $rail.Children.Add((New-Object Windows.Controls.Border -Property @{ Width = 42; Height = 42; CornerRadius = 21; Background = & $color $(if ($a) { '#3A3524' } else { '#0F4353' }); VerticalAlignment = 'Top'
+            Child = New-Object Windows.Controls.TextBlock -Property @{ Text = "$i"; FontSize = 17; Foreground = & $color $(if ($a) { '#E6CD98' } else { '#7FEAE0' }); FontWeight = 'Bold'; HorizontalAlignment = 'Center'; VerticalAlignment = 'Center' } }))
+        $words = New-Object Windows.Controls.StackPanel -Property @{ Margin = '0,1,0,26' }
+        $null = $words.Children.Add((New-Text '' 17 $null $true))
+        $more = New-Text '' 14 $grey; $more.LineHeight = 21; $more.Margin = '0,4,0,0'
+        $null = $words.Children.Add($more)
+        $row = New-Object Windows.Controls.DockPanel
+        $null = $row.Children.Add($rail)
+        $null = $row.Children.Add($words)
         $null = $ui.HelpList.Children.Add($row)
     }
     foreach ($code in $languages.Keys) { $null = $ui.Language.Items.Add((New-Object Windows.Controls.ComboBoxItem -Property @{ Content = $languages[$code]; Tag = $code })) }
@@ -103,8 +111,8 @@ try {
         $names = [Windows.Automation.AutomationProperties]
         $names::SetName($ui.Language, (L 'lang')); $names::SetName($ui.BtnMin, (L 'btn.min')); $names::SetName($ui.BtnClose, (L 'btn.close')); $names::SetName($ui.Saves, (L 'btn.saves'))
         foreach ($pair in ('BtnFolder', 'btn.folder'), ('BtnHelp', 'btn.help'), ('BtnOther', 'btn.other'), ('BtnOther3', 'btn.other'), ('BtnHelpClose', 'help.ok'), ('BtnRunesCancel', 'cancel'), ('Nav1', 'nav.1'), ('Nav2', 'nav.2'), ('Nav3', 'nav.3'), ('Nav4', 'nav.4')) { $ui[$pair[0]].Content = L $pair[1] }
-        foreach ($pair in ('Title3', 'three.title'), ('NoteB', 'note.b'), ('GoodTitle', 'rep.good'), ('HelpTitle', 'help.title'), ('HelpUndo', 'help.undo'), ('HelpLegal', 'help.legal'), ('RunesTitle', 'runes.title')) { $ui[$pair[0]].Text = L $pair[1] }
-        foreach ($i in 1..5) { $ui.HelpList.Children[$i - 1].Children[1].Text = L "help.$i" }
+        foreach ($pair in ('Title3', 'three.title'), ('NoteB', 'note.b'), ('GoodTitle', 'rep.good'), ('HelpTitle', 'help.title'), ('HelpUndoTitle', 'help.undotitle'), ('HelpUndo', 'help.undo'), ('HelpLegal', 'help.legal'), ('RunesTitle', 'runes.title')) { $ui[$pair[0]].Text = L $pair[1] }
+        foreach ($i in 1..5) { $words = $ui.HelpList.Children[$i - 1].Children[1].Children; $words[0].Text = L "help.title$i"; $words[1].Text = L "help.$i" }
         foreach ($cat in $categories) { $boxes[$cat].Content.Children[0].Text = L "cat.$cat"; $names::SetName($boxes[$cat], (L "cat.$cat")) }
         $ui.Saves.Tag = L 'btn.saves'
         $ui.Toast.Visibility = 'Collapsed'
@@ -191,7 +199,7 @@ try {
             $script:step = $where
             if ($now -ne 3) { $ui.Runes.Visibility = 'Collapsed' }
             Start-Motion $panel
-            if ($ui.Help.Visibility -ne 'Visible') { $null = $(switch ($panel) { 1 { $ui.BtnA } 2 { $ui.BtnOther } 3 { $ui.BtnB } 4 { $ui.BtnReportCopy } }).Focus() }
+            if ($ui.Help.Visibility -ne 'Visible') { $null = $(switch ($panel) { 1 { $ui.BtnA } 2 { $ui.BtnOther } 3 { $ui.BtnB } 4 { $ui.ReportScroll } }).Focus() }
         }
     }
 
@@ -234,12 +242,12 @@ try {
     function Add-Card($Title, $Items, $Hint, $Bad) {
         $text = if ($Bad) { & $color '#FFDCCF' } else { $window.FindResource('Texte') }
         $body = New-Object Windows.Controls.StackPanel
-        $head = New-Text $Title 17 $text $true
-        $head.Margin = '0,0,0,6'
+        $head = New-Text $Title 18 $text $true
+        $head.Margin = '0,0,0,8'
         $null = $body.Children.Add($head)
-        if ($Hint -and -not $Bad) { $h = New-Text $Hint 13 $grey; $h.Margin = '0,-2,0,6'; $null = $body.Children.Add($h) }
+        if ($Hint -and -not $Bad) { $h = New-Text $Hint 13 $grey; $h.Margin = '0,-3,0,8'; $null = $body.Children.Add($h) }
         foreach ($item in $Items) {
-            $row = New-Object Windows.Controls.DockPanel -Property @{ Margin = '0,2,0,2' }
+            $row = New-Object Windows.Controls.DockPanel -Property @{ Margin = '0,4,0,4' }
             if ($item -is [array]) {
                 $value = New-Text $item[1] 14 $text; $value.Margin = '14,0,0,0'
                 [Windows.Controls.DockPanel]::SetDock($value, 'Right')
@@ -251,8 +259,8 @@ try {
             }
             $null = $body.Children.Add($row)
         }
-        if ($Hint -and $Bad) { $h = New-Text $Hint 13 (& $color '#FFC9B7'); $h.Margin = '0,6,0,0'; $null = $body.Children.Add($h) }
-        $null = $ui.ReportCards.Children.Add((New-Object Windows.Controls.Border -Property @{ Child = $body; CornerRadius = 28; Padding = '22,15,22,15'; Background = $(if ($Bad) { & $color '#4D272B' } else { $card }); Margin = $(if ($ui.ReportCards.Children.Count) { '0,14,0,0' } else { '0' }) }))
+        if ($Hint -and $Bad) { $h = New-Text $Hint 13 (& $color '#FFC9B7'); $h.Margin = '0,8,0,0'; $null = $body.Children.Add($h) }
+        $null = $ui.ReportCards.Children.Add((New-Object Windows.Controls.Border -Property @{ Child = $body; CornerRadius = 28; Padding = '26,20,26,20'; Background = $(if ($Bad) { & $color '#4D272B' } else { $card }); Margin = $(if ($ui.ReportCards.Children.Count) { '0,16,0,0' } else { '0' }) }))
     }
 
     # Une ligne à gauche : coche si quelque chose est en place, tiret si la catégorie n'a pas été copiée.
@@ -313,17 +321,22 @@ try {
         $hasGood = $ui.GoodList.Children.Count -and $R.Checked; $hasCards = $ui.ReportCards.Children.Count
         $ui.GoodCard.Visibility = if ($hasGood) { 'Visible' } else { 'Collapsed' }
         $ui.ReportScroll.Visibility = if ($hasCards) { 'Visible' } else { 'Collapsed' }
-        $ui.GoodCard.Margin = if ($hasCards) { '0,0,7,0' } else { '0' }
-        $ui.ReportScroll.Margin = if ($hasGood) { '7,0,0,0' } else { '0' }
+        $ui.GoodCard.Margin = if ($hasCards) { '0,0,10,0' } else { '0' }
+        $ui.ReportScroll.Margin = if ($hasGood) { '10,0,0,0' } else { '0' }
         [Windows.Controls.Grid]::SetColumnSpan($ui.GoodCard, $(if ($hasCards) { 1 } else { 2 }))
         [Windows.Controls.Grid]::SetColumn($ui.ReportScroll, $(if ($hasGood) { 1 } else { 0 }))
         [Windows.Controls.Grid]::SetColumnSpan($ui.ReportScroll, $(if ($hasGood) { 1 } else { 2 }))
         $ui.BtnUndo.Visibility = if ($R.CanUndo) { 'Visible' } else { 'Collapsed' }
         $ui.BtnUndo.Content = L 'rep.undo'
-        $ui.BtnFinish.Content = L $(if ($R.Kind -eq 'ok') { 'btn.finish' } else { 'btn.retry' })
+        $ui.BtnFinish.Content = L 'btn.finish'
+        $ui.BtnRetry.Content = L 'btn.retry'
+        $ui.BtnRetry.Visibility = if ($R.Kind -eq 'ok') { 'Collapsed' } else { 'Visible' }
+        $ui.ReportCards.Margin = '0'
         $ui.ReportScroll.ScrollToTop()
     }
 
+    # La barre de défilement ne doit pas coller aux cartes.
+    $ui.ReportScroll.Add_ScrollChanged({ if ($ui.ReportScroll.ScrollableHeight -gt 0) { $ui.ReportCards.Margin = '0,0,14,0' } })
     $ui.BtnReportCopy.Add_Click({
         # Le presse-papiers peut être occupé un instant par une autre application.
         for ($i = 0; $i -lt 5; $i++) {
@@ -332,8 +345,8 @@ try {
         }
         $ui.BtnReportCopy.Content = L 'rep.copyfail'
     })
-    $ui.BtnFinish.Add_Click({
-        if ($lastReport.Kind -eq 'ok') { $window.Close(); return }
+    $ui.BtnFinish.Add_Click({ $window.Close() })
+    $ui.BtnRetry.Add_Click({
         $script:reading = $false
         Update-View
     })
