@@ -156,6 +156,8 @@ S={
 'bad.hint':['Set it in the game options, or try the transfer again.', 'À régler dans les options du jeu, ou refais le transfert.', 'Ajústalo en las opciones del juego o repite la transferencia.', 'Stelle es in den Spieloptionen ein oder übertrage noch einmal.', 'Impostalo nelle opzioni del gioco o rifai il trasferimento.', 'Ajuste nas opções do jogo ou refaça a transferência.'],
 'name.minimapscale':['Size', 'Taille', 'Tamaño', 'Größe', 'Dimensione', 'Tamanho'],
 'name.gamemousespeed':['Speed', 'Vitesse', 'Velocidad', 'Geschwindigkeit', 'Velocità', 'Velocidade'],
+'name.evtpushtotalk':['Push to talk (party)', 'Parler au groupe', 'Hablar al grupo', 'Sprechtaste (Gruppe)', 'Parla al gruppo', 'Falar com o grupo'],
+'name.evtshowcharactermenu':['Character menu', 'Menu du personnage', 'Menú del personaje', 'Charaktermenü', 'Menu del personaggio', 'Menu do personagem'],
 'name.evtpushtotalkteam':['Push to talk (team)', "Parler à l'équipe", 'Hablar al equipo', 'Sprechtaste (Team)', 'Parla alla squadra', 'Falar com a equipe'],
 'name.evtchampiononly':['Target champions only', 'Cibler que les champions', 'Apuntar solo a campeones', 'Nur Champions anvisieren', 'Mira solo i campioni', 'Mirar só em campeões'],
 'btn.finish':['Finish', 'Terminer', 'Terminar', 'Fertig', 'Fine', 'Concluir'],

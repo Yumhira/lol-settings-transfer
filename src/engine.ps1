@@ -234,31 +234,58 @@ function Set-ItemSets($Job, $Want, $Sets, $R) {
     $R.NewSets += @($new | ForEach-Object { Get-SetKey $_ })
 }
 
-# Le client peut garder une ancienne touche quand on lui écrit « aucune » par une valeur vide : on lui écrit alors <Unbound>.
-# Les touches pour parler sont à part : le chat vocal du client a sa propre copie et la remet. On le prévient, comme le fait le jeu.
-function Repair-Keys($Puuid, $Want, $Before) {
-    $unbound = '"[<Unbound>]"'
-    $voice = @{ evtPushToTalk = 'gameClientUpdatedPTTKey'; evtPushToTalkTeam = 'gameClientUpdatedTeamPTTKey' }
-    foreach ($name in $voice.Keys) {
-        $value = $Want["keys|GameEvents.$name"]
-        if ($null -eq $value -or $value -ceq $Before["keys|GameEvents.$name"]) { continue }
+# Le chat vocal du client garde sa propre copie des touches pour parler. Après chaque écriture, il la remet et retire ces touches
+# aux autres raccourcis qui s'en servent. On change donc sa copie. $Empty : comment écrire « aucune touche ».
+function Set-Voice($Puuid, $Want, $Empty, $Log) {
+    $path = '/lol-settings/v2/account/LCUPreferences/lol-premade-voice'
+    # Une version du client sans ces adresses ne doit pas bloquer le reste : la vérification finale dira ce qu'il en est.
+    try {
+        $now = Invoke-Lcu GET $path | ConvertFrom-Json
+        $data = @{}
+        if ($now.data) { foreach ($p in $now.data.PSObject.Properties) { $data[$p.Name] = $p.Value } }
+        $null = $Log.Add("voice before: $($data.pushToTalkKey) / $($data.pushToTalkTeamKey)")
+        $todo = @{}
+        foreach ($pair in ('evtPushToTalk', 'pushToTalkKey', 'gameClientUpdatedPTTKey'), ('evtPushToTalkTeam', 'pushToTalkTeamKey', 'gameClientUpdatedTeamPTTKey')) {
+            $value = $Want["keys|GameEvents.$($pair[0])"]
+            if ($null -eq $value -or ($data.ContainsKey($pair[1]) -and $value -ceq (ConvertTo-Comparable $data[$pair[1]]) -and -not $Empty)) { continue }
+            $data[$pair[1]] = if ($value -eq '""') { $Empty } else { $value | ConvertFrom-Json }
+            $todo[$pair[2]] = ConvertTo-Json ([string]$data[$pair[1]])
+        }
+        if (-not $todo.Count) { return }
+        $version = if ($now.schemaVersion) { $now.schemaVersion } else { 1 }
         Assert-Same $Puuid
-        # Une version du client sans cette adresse ne doit pas bloquer le reste : la vérification finale dira ce qu'il en est.
-        try { $null = Invoke-Lcu POST "/lol-premade-voice/v1/$($voice[$name])" $(if ($value -eq '""') { $unbound } else { $value }) } catch { }
+        $null = Invoke-Lcu PATCH $path "{`"data`":$(ConvertTo-Json $data -Compress -Depth 20),`"schemaVersion`":$version}"
+        foreach ($name in $todo.Keys) {
+            # Ce que le jeu envoie quand on change la touche en partie.
+            try { $null = Invoke-Lcu POST "/lol-premade-voice/v1/$name" $todo[$name] } catch { $null = $Log.Add($_.Exception.Message) }
+        }
+        $after = (Invoke-Lcu GET $path | ConvertFrom-Json).data
+        $null = $Log.Add("voice after: $($after.pushToTalkKey) / $($after.pushToTalkTeamKey)")
+    } catch { $null = $Log.Add("voice: $($_.Exception.Message)") }
+}
+
+# Relit les touches jusqu'à ce qu'elles soient bonnes deux fois de suite, et réécrit celles qui n'ont pas suivi : le client en
+# remet certaines un peu après. Une valeur vide peut aussi laisser l'ancienne touche : on écrit alors <Unbound>.
+function Repair-Keys($Puuid, $Want, $Log) {
+    $calm = 0
+    for ($i = 1; $i -le 5 -and $calm -lt 2; $i++) {
+        Start-Sleep -Milliseconds 700
+        $now = ConvertTo-Flat (Invoke-Lcu GET '/lol-game-settings/v1/input-settings')
+        $stuck = @($now.Keys | Where-Object { $null -ne $Want["keys|$_"] -and $Want["keys|$_"] -cne $now[$_] })
+        if (-not $stuck) { $calm++; continue }
+        $calm = 0
+        $null = $Log.Add("round ${i}: $(($stuck | ForEach-Object { "$_ is $($now[$_]), want $($Want["keys|$_"])" }) -join '; ')")
+        if ($stuck -like '*.evtPushToTalk*') { Set-Voice $Puuid $Want $(if ($i % 2) { '[<Unbound>]' } else { '' }) $Log }
+        $sections = @{}
+        foreach ($key in $stuck) {
+            $section, $name = $key -split '\.', 2
+            $value = if ($Want["keys|$key"] -eq '""') { '"[<Unbound>]"' } else { $Want["keys|$key"] }
+            $sections[$section] = @($sections[$section] | Where-Object { $_ }) + ('"' + $name + '":' + $value)
+        }
+        $parts = foreach ($section in $sections.Keys) { '"' + $section + '":{' + ($sections[$section] -join ',') + '}' }
+        Assert-Same $Puuid
+        $null = Invoke-Lcu PATCH '/lol-game-settings/v1/input-settings' ('{' + ($parts -join ',') + '}')
     }
-    $now = ConvertTo-Flat (Invoke-Lcu GET '/lol-game-settings/v1/input-settings')
-    $sections = @{}
-    foreach ($key in $now.Keys) {
-        $value = $Want["keys|$key"]
-        $section, $name = $key -split '\.', 2
-        if ($null -eq $value -or $value -ceq $now[$key] -or ($value -ne '""' -and -not $voice[$name])) { continue }
-        if ($value -eq '""') { $value = $unbound }
-        $sections[$section] = @($sections[$section] | Where-Object { $_ }) + ('"' + $name + '":' + $value)
-    }
-    if (-not $sections.Count) { return }
-    $parts = foreach ($section in $sections.Keys) { '"' + $section + '":{' + ($sections[$section] -join ',') + '}' }
-    Assert-Same $Puuid
-    $null = Invoke-Lcu PATCH '/lol-game-settings/v1/input-settings' ('{' + ($parts -join ',') + '}')
 }
 
 # Ne s'arrête pas à la première erreur : chaque partie est tentée, puis tout est relu et comparé.
@@ -302,10 +329,14 @@ function Set-Settings($Job) {
         } catch { $r.Errors += M 'err.step' (M 'step.game') $_.Exception.Message }
     }
     if ('keys' -in $Job.Cats) {
+        $log = New-Object Collections.ArrayList
         try {
+            Set-Voice $puuid $want '' $log
             Assert-Same $puuid; $null = Invoke-Lcu PATCH '/lol-game-settings/v1/input-settings' $texts['input-settings']
-            Repair-Keys $puuid $want $before
+            Repair-Keys $puuid $want $log
         } catch { $r.Errors += M 'err.step' (M 'cat.keys') $_.Exception.Message }
+        # Gardé avec la sauvegarde, pour comprendre une touche qui ne suit pas.
+        try { [IO.File]::WriteAllLines([IO.Path]::Combine($backup, 'keys-log.txt'), [string[]]$log) } catch { }
     }
     $r.Saved = $true
     if ($chosen -or 'keys' -in $Job.Cats) {

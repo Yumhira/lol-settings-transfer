@@ -18,6 +18,7 @@ import json
 import ssl
 import subprocess
 import sys
+import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -59,11 +60,13 @@ PRESETS = [rune_page(50 + i, f'Préréglage {i}', 8000, editable=False) for i in
 
 ACCOUNTS = {
     'A': {'me': {'gameName': 'Élodie', 'tagLine': 'EUW', 'puuid': 'A', 'profileIconId': 1, 'summonerId': 10}, 'game': GAME_A,
-          'keys': hotkeys('azerdf', evtChampionOnly='[`]', evtPushToTalkTeam=''), 'voice': '', 'slots': 10,
+          'keys': hotkeys('azerdf', evtChampionOnly='[`]', evtPushToTalk='', evtPushToTalkTeam='', evtShowCharacterMenu='[c]'),
+          'voice': {'autoJoin': True, 'pushToTalkKey': '', 'pushToTalkTeamKey': ''}, 'slots': 10,
           'runes': PRESETS + [rune_page(1, 'Jinx "ADC"', 8000), rune_page(2, 'Thresh été', 8400, 1), rune_page(3, 'Ahri mid', 8200, 2), rune_page(4, 'Lee Sin jgl', 8000, 3)],
           'sets': [item_set('u1', 'Jinx crit', 222, '1055', '3006'), item_set('u2', 'Thresh tank', 412, '3190')]},
     'B': {'me': {'gameName': 'Smurf du dimanche', 'tagLine': '0001', 'puuid': 'B', 'profileIconId': 2, 'summonerId': 11}, 'game': GAME_B,
-          'keys': hotkeys('qwerfd', evt4='[p]', evtOnlyB='[b]', evtChampionOnly='[<Unbound>]', evtPushToTalkTeam='[0]'), 'voice': '[0]', 'slots': 4,
+          'keys': hotkeys('qwerfd', evt4='[p]', evtOnlyB='[b]', evtChampionOnly='[<Unbound>]', evtPushToTalk='[c]', evtPushToTalkTeam='[0]', evtShowCharacterMenu='[j]'),
+          'voice': {'autoJoin': True, 'pushToTalkKey': '[c]', 'pushToTalkTeamKey': '[0]'}, 'slots': 4,
           'runes': PRESETS + [rune_page(11, 'Vieille page', 8000, 7), rune_page(12, 'Ahri mid', 8200, 2)],
           'sets': [item_set('u9', 'Set perso de B', 1, '1055')]},
 }
@@ -71,7 +74,7 @@ ACCOUNTS = {
 
 def snapshot(account):
     """L'état d'un compte. L'ordre et les numéros des pages de runes ne comptent pas."""
-    return json.dumps([account['game'], account['keys'], sorted(p['name'] for p in account['runes']), [s['title'] for s in account['sets']]])
+    return json.dumps([account['game'], account['keys'], account['voice'], sorted(p['name'] for p in account['runes']), [s['title'] for s in account['sets']]], sort_keys=True)
 
 
 START = {name: snapshot(account) for name, account in ACCOUNTS.items()}
@@ -83,6 +86,22 @@ def write_state():
         'intactA': snapshot(ACCOUNTS['A']) == START['A'], 'intactB': snapshot(ACCOUNTS['B']) == START['B'],
         'keysB': ACCOUNTS['B']['keys']['GameEvents'], 'setsB': [s['title'] for s in ACCOUNTS['B']['sets']],
         'runesB': [p['name'] for p in ACCOUNTS['B']['runes'] if p['isEditable']]}), encoding='utf-8')
+
+
+def restore_voice(account):
+    """Comme le vrai client, un peu après chaque écriture : le chat vocal remet ses touches et les retire aux autres raccourcis."""
+    keys = account['keys']['GameEvents']
+    for name, mine in ('evtPushToTalk', 'pushToTalkKey'), ('evtPushToTalkTeam', 'pushToTalkTeamKey'):
+        value = account['voice'][mine]
+        if '<Unbound>' in value:
+            value = ''
+        if value == keys[name].replace('[<Unbound>]', ''):
+            continue
+        for other in keys:
+            if value and keys[other] == value:
+                keys[other] = '[<Unbound>]'
+        keys[name] = value
+    write_state()
 
 
 class Client(BaseHTTPRequestHandler):
@@ -116,11 +135,13 @@ class Client(BaseHTTPRequestHandler):
         if path.endswith('/ready') or path.endswith('/save'):
             return self.reply(True)
 
-        if path == '/lol-premade-voice/v1/gameClientUpdatedTeamPTTKey':
-            if 'evtPushToTalkTeam' not in control.get('ignore', []):
-                account['voice'] = account['keys']['GameEvents']['evtPushToTalkTeam'] = json.loads(body)
+        if path.startswith('/lol-premade-voice/v1/gameClientUpdated'):
+            return self.reply(code=204)  # vu sur de vrais comptes : ça ne suffit pas à changer la touche gardée par le chat vocal
+        if path == '/lol-settings/v2/account/LCUPreferences/lol-premade-voice':
+            if verb == 'PATCH':
+                account['voice'] = {k: account['voice'][k] if k in control.get('ignore', []) else v for k, v in json.loads(body)['data'].items()}
                 write_state()
-            return self.reply(code=204)
+            return self.reply({'data': account['voice'], 'schemaVersion': 1})
 
         if path.startswith('/lol-perks/v1/'):
             own = [p for p in account['runes'] if p['isEditable']]
@@ -157,8 +178,8 @@ class Client(BaseHTTPRequestHandler):
                 return self.reply({'message': 'bad'}, 400)
             for section, values in json.loads(body).items():
                 account[kind].setdefault(section, {}).update({k: v for k, v in values.items() if k not in control.get('ignore', [])})
-            if kind == 'keys':  # comme le vrai client : le chat vocal remet sa propre touche
-                account['keys']['GameEvents']['evtPushToTalkTeam'] = account['voice']
+            if kind == 'keys':
+                threading.Timer(0.3, restore_voice, [account]).start()
             write_state()
         self.reply(account[kind])
 
