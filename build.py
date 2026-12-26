@@ -3,7 +3,7 @@
 
     python3 build.py
 
-Produit dans dist/ : le .cmd, et le .exe plus le .zip si le compilateur MinGW-w64 est installé.
+Produit dans dist/ : le .cmd (le script seul, pour les tests), puis le .exe et son .zip si le compilateur MinGW-w64 est installé.
 """
 import base64
 import re
@@ -65,8 +65,7 @@ def main():
         return
     build_exe(script)
     with zipfile.ZipFile(DIST / f'{NAME}.zip', 'w', zipfile.ZIP_DEFLATED) as z:
-        for ext in 'exe', 'cmd':
-            z.write(DIST / f'{NAME}.{ext}', f'{NAME}.{ext}')
+        z.write(DIST / f'{NAME}.exe', f'{NAME}.exe')
     print('\n'.join(f'{f.name} ({f.stat().st_size // 1024} Ko)' for f in sorted(DIST.iterdir())))
 
 

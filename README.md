@@ -19,7 +19,7 @@ You choose what to copy. The tool backs up account B first, checks every setting
 1. Get `LoL - Settings Transfer.zip` from the [Releases page](../../releases) and extract it.
 2. Run `LoL - Settings Transfer.exe`. You need Windows 10 (version 1803) or later.
 
-The file isn't signed, so Windows may show a warning: click **More info**, then **Run anyway**. The `.cmd` file is the same tool as readable text, if you'd rather check it first.
+The file isn't signed, so Windows may show a warning: click **More info**, then **Run anyway**.
 
 ## How to use it
 
@@ -52,7 +52,7 @@ The LoL client doesn't give access to these settings, so you set them in the gam
 
 ## Build it yourself
 
-You need Python 3, and MinGW-w64 for the `.exe`. Without MinGW-w64, only the `.cmd` is built.
+You need Python 3, and MinGW-w64 for the `.exe`. Without it, you only get the `.cmd`: the same tool as one readable script, also used by the tests.
 
 ```
 python3 build.py             # result in dist/

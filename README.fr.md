@@ -19,7 +19,7 @@ Tu choisis ce que tu veux copier. L'outil sauvegarde d'abord le compte B, vérif
 1. Prends `LoL - Settings Transfer.zip` dans la [page Releases](../../releases) et extrais-le.
 2. Lance `LoL - Settings Transfer.exe`. Il faut Windows 10 (version 1803) ou plus récent.
 
-Le fichier n'est pas signé, Windows peut donc afficher un avertissement : clique sur **Informations complémentaires**, puis **Exécuter quand même**. Le fichier `.cmd` est le même outil en texte lisible, si tu préfères le vérifier avant.
+Le fichier n'est pas signé, Windows peut donc afficher un avertissement : clique sur **Informations complémentaires**, puis **Exécuter quand même**.
 
 ## Comment l'utiliser
 
@@ -52,7 +52,7 @@ Le client LoL ne donne pas accès à ces réglages, il faut donc les faire dans 
 
 ## Le compiler toi-même
 
-Il faut Python 3, et MinGW-w64 pour le `.exe`. Sans MinGW-w64, seul le `.cmd` est construit.
+Il faut Python 3, et MinGW-w64 pour le `.exe`. Sans lui, tu n'as que le `.cmd` : le même outil en un seul script lisible, qui sert aussi aux tests.
 
 ```
 python3 build.py             # résultat dans dist/

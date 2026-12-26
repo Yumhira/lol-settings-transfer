@@ -3,7 +3,7 @@
 #include <wchar.h>
 
 static int fail(void) {
-    MessageBoxW(NULL, L"PowerShell could not be started.\n\nUse the .cmd version of the tool.", L"LoL - Settings Transfer", MB_ICONERROR);
+    MessageBoxW(NULL, L"PowerShell could not be started.\n\nThe tool needs it to work.", L"LoL - Settings Transfer", MB_ICONERROR);
     return 1;
 }
 
