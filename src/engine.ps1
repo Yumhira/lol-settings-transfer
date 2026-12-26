@@ -410,29 +410,23 @@ function Get-Web($Url, $OutFile, $Seconds) {
     [IO.Path]::Combine([IO.Path]::GetTempPath(), $OutFile)
 }
 
-# La dernière version publiée, si elle est plus récente que celle-ci. Une version dont le zip n'est pas encore en ligne ne compte pas.
+# La dernière version publiée, si elle est plus récente que celle-ci. Une version dont le .exe n'est pas encore en ligne ne compte pas.
 function Find-Update {
     $last = [IO.File]::ReadAllText((Get-Web "https://api.github.com/repos/$updateRepo/releases/latest" 'lol-transfert-maj.json' 10)) | ConvertFrom-Json
     if ($last.tag_name -notmatch '^v?(\d+(\.\d+){1,3})$' -or [version]$Matches[1] -le [version]$appVersion) { return }
     $version = $Matches[1]
-    $zip = @($last.assets | Where-Object { $_.name -like '*.zip' })[0]
-    if ("$($zip.digest)" -notmatch '^sha256:[0-9a-f]{64}$' -or -not "$($zip.browser_download_url)".StartsWith("https://github.com/$updateRepo/releases/download/", [StringComparison]::Ordinal)) { return }
-    @{ Version = $version; Url = $zip.browser_download_url; Hash = $zip.digest; Page = "https://github.com/$updateRepo/releases/tag/$($last.tag_name)" }
+    $file = @($last.assets | Where-Object { $_.name -like '*.exe' })[0]
+    if ("$($file.digest)" -notmatch '^sha256:[0-9a-f]{64}$' -or -not "$($file.browser_download_url)".StartsWith("https://github.com/$updateRepo/releases/download/", [StringComparison]::Ordinal)) { return }
+    @{ Version = $version; Url = $file.browser_download_url; Hash = $file.digest; Page = "https://github.com/$updateRepo/releases/tag/$($last.tag_name)" }
 }
 
 # Télécharge et vérifie la nouvelle version, puis la pose à côté de l'ancienne. Rien n'est encore remplacé.
 function Save-Update($Update, $Self) {
-    $zip = Get-Web $Update.Url 'lol-transfert-maj.zip' 180
+    $file = Get-Web $Update.Url 'lol-transfert-maj.exe' 180
     try {
-        if ("sha256:$((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash)" -ne $Update.Hash) { throw (M 'x.badfile') }
-        Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
-        $archive = [IO.Compression.ZipFile]::OpenRead($zip)
-        try {
-            $entry = @($archive.Entries | Where-Object { $_.Name -like '*.exe' })[0]
-            if (-not $entry) { throw (M 'x.badfile') }
-            [IO.Compression.ZipFileExtensions]::ExtractToFile($entry, "$Self.new", $true)
-        } finally { $archive.Dispose() }
-    } finally { Remove-Item -LiteralPath $zip -ErrorAction SilentlyContinue }
+        if ("sha256:$((Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash)" -ne $Update.Hash) { throw (M 'x.badfile') }
+        [IO.File]::Copy($file, "$Self.new", $true)
+    } finally { Remove-Item -LiteralPath $file -ErrorAction SilentlyContinue }
     "$Self.new"
 }
 

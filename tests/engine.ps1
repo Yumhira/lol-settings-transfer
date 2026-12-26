@@ -80,19 +80,16 @@ try {
 
     # Updates, with a pretend GitHub: Get-Web copies local files instead.
     $realWeb = ${function:Get-Web}
-    $self = "$work/my tool.exe"; $inside = "$work/pack/LoL - Settings Transfer.exe"
-    $null = New-Item -ItemType Directory -Force "$work/pack"
-    [IO.File]::WriteAllText($inside, 'new'); [IO.File]::WriteAllText($self, 'old')
-    Add-Type -AssemblyName System.IO.Compression.FileSystem
-    [IO.Compression.ZipFile]::CreateFromDirectory("$work/pack", "$work/web.zip")
-    $hash = 'sha256:' + (Get-FileHash "$work/web.zip" -Algorithm SHA256).Hash.ToLower()
+    $self = "$work/my tool.exe"
+    [IO.File]::WriteAllText("$work/web.exe", 'new'); [IO.File]::WriteAllText($self, 'old')
+    $hash = 'sha256:' + (Get-FileHash "$work/web.exe" -Algorithm SHA256).Hash.ToLower()
     function Get-Web($Url, $OutFile) {
         $to = [IO.Path]::Combine([IO.Path]::GetTempPath(), $OutFile)
-        Copy-Item "$work/$(if ($OutFile -like '*.zip') { 'web.zip' } else { 'web.json' })" $to -Force
+        Copy-Item "$work/$(if ($OutFile -like '*.exe') { 'web.exe' } else { 'web.json' })" $to -Force
         $to
     }
     function Set-Release($Tag, $Digest, $From) {
-        $assets = @(if ($Digest) { @{ name = 'LoL.-.Settings.Transfer.zip'; digest = $Digest; browser_download_url = "$From/releases/download/$Tag/LoL.-.Settings.Transfer.zip" } })
+        $assets = @(if ($Digest) { @{ name = 'LoL-Settings-Transfer.exe'; digest = $Digest; browser_download_url = "$From/releases/download/$Tag/LoL-Settings-Transfer.exe" } })
         [IO.File]::WriteAllText("$work/web.json", (ConvertTo-Json @{ tag_name = $Tag; assets = $assets } -Depth 5))
     }
     $home1 = "https://github.com/$updateRepo"
@@ -100,9 +97,9 @@ try {
     Check 'update: a newer version is found' ($new.Version -eq '1.10' -and $new.Page -eq "$home1/releases/tag/v1.10")
     Set-Release "v$appVersion" $hash $home1; $same = Find-Update
     Set-Release 'v0.9' $hash $home1; $older = Find-Update
-    Set-Release 'v2.0' '' $home1; $noZip = Find-Update
+    Set-Release 'v2.0' '' $home1; $noFile = Find-Update
     Set-Release 'v2.0' $hash 'https://github.com/someone/else'; $elsewhere = Find-Update
-    Check 'update: same, older, unfinished or foreign versions are not offered' (-not ($same -or $older -or $noZip -or $elsewhere))
+    Check 'update: same, older, unfinished or foreign versions are not offered' (-not ($same -or $older -or $noFile -or $elsewhere))
     $said = try { $null = Save-Update @{ Url = 'x'; Hash = 'sha256:' + '0' * 64 } $self } catch { $_.Exception.Message }
     Check 'update: a file that does not match is refused, the old version stays' ($said -eq (M 'x.badfile') -and [IO.File]::ReadAllText($self) -eq 'old' -and -not (Test-Path "$self.new"))
     $threw = try { Install-Update "$work/nothing.new" $self; $false } catch { $true }
@@ -111,7 +108,7 @@ try {
     Check 'update: the new version takes the place and the name of the old one' ([IO.File]::ReadAllText($self) -eq 'new' -and @(Get-ChildItem $work -Filter 'my tool.exe*').Count -eq 1)
     # The real GitHub, with a large public project. Shared machines may be refused by GitHub: then it does not count.
     if ($env:OS -eq 'Windows_NT') {
-        ${function:Get-Web} = $realWeb; $mine = $updateRepo; $updateRepo = 'cli/cli'
+        ${function:Get-Web} = $realWeb; $mine = $updateRepo; $updateRepo = 'notepad-plus-plus/notepad-plus-plus'
         try { $real = Find-Update; Check 'update: the real GitHub answers as expected' ([version]$real.Version -gt [version]'2.0') } catch { "skipped update: the real GitHub ($($_.Exception.Message))" }
         $updateRepo = $mine
     }

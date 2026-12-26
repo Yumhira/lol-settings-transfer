@@ -3,14 +3,13 @@
 
     python3 build.py
 
-Produit dans dist/ : le .cmd (le script seul, pour les tests), puis le .exe et son .zip si le compilateur MinGW-w64 est installé.
+Produit dans dist/ : le .cmd (le script seul, pour les tests), puis le .exe si le compilateur MinGW-w64 est installé.
 """
 import base64
 import re
 import shutil
 import subprocess
 import sys
-import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
@@ -68,8 +67,6 @@ def main():
         print('MinGW-w64 absent : seul le .cmd est construit.')
         return
     build_exe(script)
-    with zipfile.ZipFile(DIST / f'{NAME}.zip', 'w', zipfile.ZIP_DEFLATED) as z:
-        z.write(DIST / f'{NAME}.exe', f'{NAME}.exe')
     print('\n'.join(f'{f.name} ({f.stat().st_size // 1024} Ko)' for f in sorted(DIST.iterdir())))
 
 

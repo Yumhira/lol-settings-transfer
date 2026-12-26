@@ -16,8 +16,8 @@ Tu choisis ce que tu veux copier. L'outil sauvegarde d'abord le compte B, vérif
 
 ## Télécharger
 
-1. Prends `LoL - Settings Transfer.zip` dans la [page Releases](../../releases) et extrais-le.
-2. Lance `LoL - Settings Transfer.exe`. Il faut Windows 10 (version 1803) ou plus récent.
+1. Prends `LoL-Settings-Transfer.exe` dans la [page Releases](../../releases).
+2. Lance-le, il n'y a rien à installer. Il faut Windows 10 (version 1803) ou plus récent.
 
 Le fichier n'est pas encore signé, Windows peut donc afficher un avertissement : clique sur **Informations complémentaires**, puis **Exécuter quand même**.
 

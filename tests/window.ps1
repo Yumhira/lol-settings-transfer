@@ -66,9 +66,9 @@ try {
     [IO.File]::WriteAllBytes($old, $latin.GetBytes($code.Replace("appVersion = '$version'", "appVersion = '$('0' + $version.Substring(1))'").Replace($line, $fake.PadRight($line.Length))))
     $env:LST_WEB = Join-Path $work 'web'
     $null = New-Item -ItemType Directory $env:LST_WEB
-    Copy-Item (Join-Path $repo 'dist\LoL - Settings Transfer.zip') "$env:LST_WEB\lol-transfert-maj.zip"
-    $hash = (Get-FileHash "$env:LST_WEB\lol-transfert-maj.zip" -Algorithm SHA256).Hash.ToLower()
-    [IO.File]::WriteAllText("$env:LST_WEB\lol-transfert-maj.json", (ConvertTo-Json @{ tag_name = "v$version"; assets = @(@{ name = 'tool.zip'; digest = "sha256:$hash"; browser_download_url = "https://github.com/Yumhira/lol-settings-transfer/releases/download/v$version/tool.zip" }) } -Depth 5))
+    Copy-Item (Join-Path $repo 'dist\LoL - Settings Transfer.exe') "$env:LST_WEB\lol-transfert-maj.exe"
+    $hash = (Get-FileHash "$env:LST_WEB\lol-transfert-maj.exe" -Algorithm SHA256).Hash.ToLower()
+    [IO.File]::WriteAllText("$env:LST_WEB\lol-transfert-maj.json", (ConvertTo-Json @{ tag_name = "v$version"; assets = @(@{ name = 'tool.exe'; digest = "sha256:$hash"; browser_download_url = "https://github.com/Yumhira/lol-settings-transfer/releases/download/v$version/tool.exe" }) } -Depth 5))
     function Wait-Window { $script:window = $null; for ($i = 0; $i -lt 240 -and -not $script:window; $i++) { Start-Sleep -Milliseconds 250; $script:window = [Windows.Automation.AutomationElement]::RootElement.FindFirst('Children', $title) }; if (-not $script:window) { Save-Shot 'failed'; throw 'The window did not open.' } }
     Start-Sleep 3
     $null = Start-Process $old

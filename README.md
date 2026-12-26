@@ -16,8 +16,8 @@ You choose what to copy. The tool backs up account B first, checks every setting
 
 ## Download
 
-1. Get `LoL - Settings Transfer.zip` from the [Releases page](../../releases) and extract it.
-2. Run `LoL - Settings Transfer.exe`. You need Windows 10 (version 1803) or later.
+1. Get `LoL-Settings-Transfer.exe` from the [Releases page](../../releases).
+2. Run it, there is nothing to install. You need Windows 10 (version 1803) or later.
 
 The file isn't signed yet, so Windows may show a warning: click **More info**, then **Run anyway**.
 
@@ -86,7 +86,7 @@ Releases are not signed yet. The project plans to apply to the [SignPath Foundat
 - Author, reviewer and approver: [Yumhira](https://github.com/Yumhira). Each release is approved by hand.
 - Privacy: see [above](#privacy).
 
-GitHub also signs a proof that a release was built from this code. To check it: `gh attestation verify "LoL - Settings Transfer.exe" -R Yumhira/lol-settings-transfer`.
+GitHub also signs a proof that a release was built from this code. To check it: `gh attestation verify LoL-Settings-Transfer.exe -R Yumhira/lol-settings-transfer`.
 
 ## License
 
