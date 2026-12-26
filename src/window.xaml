@@ -170,6 +170,7 @@
     <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Center">
       <Button x:Name="Nav1" Style="{StaticResource Etape}"/><Button x:Name="Nav2" Style="{StaticResource Etape}"/><Button x:Name="Nav3" Style="{StaticResource Etape}"/><Button x:Name="Nav4" Style="{StaticResource Etape}"/>
     </StackPanel>
+    <Button x:Name="BtnUpdate" Grid.Row="1" Style="{StaticResource Doux}" Height="32" FontSize="13" Padding="16,0" Margin="0,0,30,0" HorizontalAlignment="Right" Background="#0F4353" BorderBrush="#17606F" Foreground="#7FEAE0" Visibility="Collapsed"/>
 
     <!-- 1. Le compte à copier -->
     <StackPanel x:Name="Step1" Grid.Row="2" VerticalAlignment="Center" Margin="60,0,60,84" Visibility="Collapsed">
@@ -257,10 +258,25 @@
               <TextBlock x:Name="HelpUndo" TextWrapping="Wrap" LineHeight="21" FontSize="14" Foreground="{StaticResource Gris}"/>
             </StackPanel></Border>
             <TextBlock x:Name="HelpLegal" DockPanel.Dock="Top" FontSize="13" LineHeight="19" Foreground="{StaticResource Gris}" TextWrapping="Wrap" Margin="26,20,26,0"/>
+            <CheckBox x:Name="HelpUpdates" DockPanel.Dock="Top" Margin="26,18,20,0"/>
             <Button x:Name="BtnHelpClose" DockPanel.Dock="Bottom" Style="{StaticResource Principal}"/>
           </DockPanel>
         </Grid>
       </DockPanel>
+    </Grid>
+
+    <Grid x:Name="Update" Grid.RowSpan="3" Panel.ZIndex="1" Background="#D9060D1B" Visibility="Collapsed" KeyboardNavigation.TabNavigation="Cycle" KeyboardNavigation.DirectionalNavigation="Contained">
+      <Border Width="540" Background="{StaticResource Carte}" CornerRadius="30" Padding="40,36" VerticalAlignment="Center"><StackPanel>
+        <Border Width="52" Height="52" CornerRadius="26" Background="#0F4353" HorizontalAlignment="Left" Margin="0,0,0,18"><Path Data="M10,2 V13 M5,8.5 L10,13.5 L15,8.5 M3,18 H17" Stroke="#7FEAE0" StrokeThickness="2.2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+        <TextBlock x:Name="UpdateTitle" Style="{StaticResource Titre}" FontSize="25"/>
+        <TextBlock x:Name="UpdateText" TextWrapping="Wrap" LineHeight="23" Foreground="{StaticResource Gris}" Margin="0,10,0,0" AutomationProperties.LiveSetting="Polite"/>
+        <Button x:Name="BtnUpdateNews" Style="{StaticResource Lien}" FontSize="14" Height="36" Padding="14,0" Margin="-14,10,0,0" HorizontalAlignment="Left"/>
+        <Grid Margin="0,22,0,0">
+          <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+          <Button x:Name="BtnUpdateGo" Style="{StaticResource Principal}"/>
+          <Button x:Name="BtnUpdateLater" Grid.Column="1" Style="{StaticResource Doux}" Background="#24407A" Margin="10,0,0,0"/>
+        </Grid>
+      </StackPanel></Border>
     </Grid>
 
     <Grid x:Name="Runes" Grid.RowSpan="3" Panel.ZIndex="1" Background="#D9060D1B" Visibility="Collapsed" KeyboardNavigation.TabNavigation="Cycle" KeyboardNavigation.DirectionalNavigation="Contained">

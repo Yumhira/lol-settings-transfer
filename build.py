@@ -45,15 +45,19 @@ def assemble():
 
 
 def build_exe(script):
-    """Un petit lanceur, avec le script PowerShell ajouté à la fin."""
-    launcher, temp = ROOT / 'launcher', DIST / 'launcher.exe'
-    resources = DIST / 'app.o'
-    subprocess.run([WINDRES, '-c', '65001', 'app.rc', str(resources)], cwd=launcher, check=True)
-    subprocess.run([CC, '-Os', '-s', '-Wall', '-municode', '-mwindows', '-finput-charset=UTF-8', 'launcher.c', str(resources), '-o', str(temp)], cwd=launcher, check=True)
+    """Un petit lanceur, avec le script PowerShell dans ses ressources : une signature, ajoutée à la fin du fichier, n'y touche pas."""
+    launcher = ROOT / 'launcher'
     body = script[script.index('#>\n') + 3:].replace('\n', '\r\n')
-    (DIST / f'{NAME}.exe').write_bytes(temp.read_bytes() + ('\n#LOL-SCRIPT#\r\n' + body).encode())
-    temp.unlink()
-    resources.unlink()
+    assert '#LOL-SCRIPT#' not in body and '#LOL-END#' not in body
+    version = re.search(r"\$appVersion = '([\d.]+)'", script)[1]
+    rc = (launcher / 'app.rc').read_text(encoding='utf-8').replace('@VERSION@', version).replace('@NUMBERS@', ','.join((version.split('.') + ['0'] * 3)[:4]))
+    script_file, rc_file, resources = DIST / 'script.txt', DIST / 'app.rc', DIST / 'app.o'
+    script_file.write_bytes(f'#LOL-SCRIPT#\r\n{body}\r\n#LOL-END#'.encode())
+    rc_file.write_text(rc, encoding='utf-8')
+    subprocess.run([WINDRES, '-c', '65001', '-I', str(DIST), '-I', str(launcher), str(rc_file), str(resources)], cwd=launcher, check=True)
+    subprocess.run([CC, '-Os', '-s', '-Wall', '-municode', '-mwindows', '-finput-charset=UTF-8', 'launcher.c', str(resources), '-o', str(DIST / f'{NAME}.exe')], cwd=launcher, check=True)
+    for f in script_file, rc_file, resources:
+        f.unlink()
 
 
 def main():

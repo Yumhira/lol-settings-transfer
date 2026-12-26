@@ -2,4 +2,6 @@ First version. Copies hotkeys, mouse, minimap, camera, sound, interface and game
 
 Download the zip, extract it, and run `LoL - Settings Transfer.exe`. Windows may warn you because the file isn't signed: click **More info**, then **Run anyway**.
 
-This is marked as a pre-release because rune pages and item sets have only been tested against a simulated LoL client so far. Hotkeys and game settings have been copied between real accounts.
+The tool tells you when a new version is out and can update itself.
+
+Hotkeys, game settings and rune pages have been copied between real accounts. Item sets have only been tested against a simulated LoL client so far.

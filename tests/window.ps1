@@ -52,6 +52,35 @@ try {
     $null = Find-Text 'Transfer undone' 60; Start-Sleep 1; Save-Shot '5-undone'
     if (-not ([IO.File]::ReadAllText("$work\state.json") | ConvertFrom-Json).intactB) { throw 'Account B is not back to its first state.' }
     'The window works: copy, transfer, report and undo.'
+
+    # An old version updates itself to the built one. Its download step reads local files instead of GitHub.
+    # Same length everywhere: the script sits in the resources of the .exe.
+    $window.GetCurrentPattern([Windows.Automation.WindowPattern]::Pattern).Close()
+    Set-Client @{ account = $null }
+    $latin = [Text.Encoding]::GetEncoding(28591)
+    $code = $latin.GetString([IO.File]::ReadAllBytes((Join-Path $repo 'dist\LoL - Settings Transfer.exe')))
+    $version = [regex]::Match($code, "appVersion = '([\d.]+)'").Groups[1].Value
+    $line = [regex]::Match($code, '& curl\.exe -sfL [^\r]+').Value
+    $fake = 'Copy-Item "$env:LST_WEB\$OutFile" $OutFile'
+    $old = Join-Path $work 'Old tool.exe'
+    [IO.File]::WriteAllBytes($old, $latin.GetBytes($code.Replace("appVersion = '$version'", "appVersion = '$('0' + $version.Substring(1))'").Replace($line, $fake.PadRight($line.Length))))
+    $env:LST_WEB = Join-Path $work 'web'
+    $null = New-Item -ItemType Directory $env:LST_WEB
+    Copy-Item (Join-Path $repo 'dist\LoL - Settings Transfer.zip') "$env:LST_WEB\lol-transfert-maj.zip"
+    $hash = (Get-FileHash "$env:LST_WEB\lol-transfert-maj.zip" -Algorithm SHA256).Hash.ToLower()
+    [IO.File]::WriteAllText("$env:LST_WEB\lol-transfert-maj.json", (ConvertTo-Json @{ tag_name = "v$version"; assets = @(@{ name = 'tool.zip'; digest = "sha256:$hash"; browser_download_url = "https://github.com/Yumhira/lol-settings-transfer/releases/download/v$version/tool.zip" }) } -Depth 5))
+    function Wait-Window { $script:window = $null; for ($i = 0; $i -lt 240 -and -not $script:window; $i++) { Start-Sleep -Milliseconds 250; $script:window = [Windows.Automation.AutomationElement]::RootElement.FindFirst('Children', $title) }; if (-not $script:window) { Save-Shot 'failed'; throw 'The window did not open.' } }
+    Start-Sleep 3
+    $null = Start-Process $old
+    Wait-Window
+    $null = Find-Text "Version $version is available"; Start-Sleep 1; Save-Shot '6-update'
+    $before = $window.Current.ProcessId
+    Press 'Update'
+    for ($i = 0; $i -lt 240 -and (Get-Process -Id $before -ErrorAction SilentlyContinue); $i++) { Start-Sleep -Milliseconds 250 }
+    Wait-Window
+    $null = Find-Text "v$version by Yumhira"; Start-Sleep 1; Save-Shot '7-updated'
+    if ((Get-FileHash $old).Hash -ne (Get-FileHash (Join-Path $repo 'dist\LoL - Settings Transfer.exe')).Hash) { throw 'The file was not replaced.' }
+    'The update works: found, downloaded, replaced and reopened.'
 } finally {
     Get-Process | Where-Object MainWindowTitle -eq 'LoL - Settings Transfer' | Stop-Process -Force -ErrorAction SilentlyContinue
     Stop-Process -Id $client.Id -Force -ErrorAction SilentlyContinue

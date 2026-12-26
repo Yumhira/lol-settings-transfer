@@ -19,7 +19,9 @@ You choose what to copy. The tool backs up account B first, checks every setting
 1. Get `LoL - Settings Transfer.zip` from the [Releases page](../../releases) and extract it.
 2. Run `LoL - Settings Transfer.exe`. You need Windows 10 (version 1803) or later.
 
-The file isn't signed, so Windows may show a warning: click **More info**, then **Run anyway**.
+The file isn't signed yet, so Windows may show a warning: click **More info**, then **Run anyway**.
+
+When a new version is out, the tool tells you at startup and can update itself. You can turn this off on its Instructions page.
 
 ## How to use it
 
@@ -45,10 +47,10 @@ The LoL client doesn't give access to these settings, so you set them in the gam
 ## Good to know
 
 - **No password.** You log in through the LoL client. The tool never asks for your login.
-- **Nothing leaves your PC.** The tool only talks to the LoL client on your own machine.
+- **Your settings stay on your PC.** The tool talks to the LoL client on your own machine. At startup, it also asks GitHub for its latest version, without sending anything about you or your accounts. See [Privacy](#privacy).
 - **It doesn't touch the game itself.** It reads and writes settings through the client's local API, and waits if you are in a game.
 - **It is unofficial.** Riot Games hasn't reviewed or approved it, so use it at your own risk.
-- **It is new.** Version 1.0 has copied hotkeys and game settings between real accounts. Rune pages and item sets have only been tested against a simulated LoL client so far. If something goes wrong, open an issue and paste the report.
+- **It is new.** Version 1.0 has copied hotkeys and game settings between real accounts. Rune pages have been copied too. Item sets have only been tested against a simulated LoL client so far. If something goes wrong, open an issue and paste the report.
 
 ## Build it yourself
 
@@ -68,6 +70,27 @@ pwsh tests/engine.ps1        # transfer, undo and reports, against a fake LoL cl
 | `tests/` | The fake LoL client and the tests |
 
 Code comments are in French. To fix or add a translation, edit `src/texts.py`.
+
+## Privacy
+
+This tool has no account, no statistics and no server of its own. It makes two kinds of connections:
+
+- to the LoL client, on your own PC, to read and write your settings;
+- to GitHub, to look for a new version at startup, and to download it if you click **Update**. Like any website, GitHub sees your IP address ([its privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)). To turn this off, open **Instructions** and untick **Tell me about new versions**.
+
+## Code signing policy
+
+Releases are not signed yet. The project plans to apply to the [SignPath Foundation](https://signpath.org) program for open source projects, and the release workflow is ready for it. This section will be updated if the project is accepted.
+
+- Every release is built by [GitHub Actions](.github/workflows/build.yml) from the code in this repository, never on a personal computer.
+- Author, reviewer and approver: [Yumhira](https://github.com/Yumhira). Each release is approved by hand.
+- Privacy: see [above](#privacy).
+
+GitHub also signs a proof that a release was built from this code. To check it: `gh attestation verify "LoL - Settings Transfer.exe" -R Yumhira/lol-settings-transfer`.
+
+## License
+
+The code is under the [MIT license](LICENSE). It doesn't cover the images from League of Legends, which belong to Riot Games.
 
 ---
 

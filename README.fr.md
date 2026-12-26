@@ -19,7 +19,9 @@ Tu choisis ce que tu veux copier. L'outil sauvegarde d'abord le compte B, vérif
 1. Prends `LoL - Settings Transfer.zip` dans la [page Releases](../../releases) et extrais-le.
 2. Lance `LoL - Settings Transfer.exe`. Il faut Windows 10 (version 1803) ou plus récent.
 
-Le fichier n'est pas signé, Windows peut donc afficher un avertissement : clique sur **Informations complémentaires**, puis **Exécuter quand même**.
+Le fichier n'est pas encore signé, Windows peut donc afficher un avertissement : clique sur **Informations complémentaires**, puis **Exécuter quand même**.
+
+Quand une nouvelle version sort, l'outil te prévient au lancement et peut se mettre à jour tout seul.
 
 ## Comment l'utiliser
 
@@ -45,10 +47,10 @@ Le client LoL ne donne pas accès à ces réglages, il faut donc les faire dans 
 ## Bon à savoir
 
 - **Aucun mot de passe.** Tu te connectes dans le client LoL. L'outil ne demande jamais tes identifiants.
-- **Rien ne quitte ton PC.** L'outil parle seulement au client LoL, sur ta machine.
+- **Tes réglages restent sur ton PC.** L'outil parle au client LoL, sur ta machine. Au lancement, il demande aussi à GitHub sa dernière version, sans rien envoyer sur toi ni sur tes comptes. Ça se désactive dans **Instructions**. Le détail est dans le [README anglais](README.md#privacy).
 - **Il ne touche pas au jeu lui-même.** Il lit et écrit les réglages par l'API locale du client, et attend si tu es en partie.
 - **Il n'est pas officiel.** Riot Games ne l'a ni vérifié ni approuvé, tu l'utilises donc à tes risques.
-- **Il est tout récent.** La version 1.0 a déjà copié les touches et les réglages de jeu entre de vrais comptes. Les pages de runes et les sets d'objets n'ont été testés qu'avec un faux client LoL pour l'instant. En cas de souci, ouvre une issue et colle le rapport.
+- **Il est tout récent.** La version 1.0 a déjà copié les touches et les réglages de jeu entre de vrais comptes. Les pages de runes aussi. Les sets d'objets n'ont été testés qu'avec un faux client LoL pour l'instant. En cas de souci, ouvre une issue et colle le rapport.
 
 ## Le compiler toi-même
 
@@ -60,6 +62,8 @@ pwsh tests/engine.ps1        # transfert, annulation et rapports, avec un faux c
 ```
 
 Le détail des dossiers est dans le [README anglais](README.md#build-it-yourself). Pour corriger ou ajouter une traduction, modifie `src/texts.py`.
+
+Le code est sous [licence MIT](LICENSE). Elle ne couvre pas les images de League of Legends, qui appartiennent à Riot Games.
 
 ---
 

@@ -49,19 +49,59 @@ jobs:
     if: startsWith(github.ref, 'refs/tags/v')
     needs: [build, windows]
     runs-on: ubuntu-latest
+    timeout-minutes: 350
     permissions:
       contents: write
+      actions: read
+      id-token: write
+      attestations: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.ref_name }}
     steps:
       - uses: actions/checkout@v7
+      # L'outil compare son numéro à celui de la version publiée pour proposer la mise à jour : les deux doivent être les mêmes.
+      - run: grep -F "appVersion = '${TAG#v}'" src/engine.ps1
       - uses: actions/download-artifact@v8
         with:
           name: tool
           path: dist
+
+      # Signature Windows par la SignPath Foundation. Ne fait rien tant que le projet n'y est pas inscrit (variable absente).
+      # Chaque version doit être approuvée à la main sur signpath.io : l'étape attend jusqu'à 5 heures.
+      - id: unsigned
+        if: vars.SIGNPATH_ORGANIZATION_ID != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: to-sign
+          path: dist/LoL - Settings Transfer.exe
+          if-no-files-found: error
+      - if: vars.SIGNPATH_ORGANIZATION_ID != ''
+        uses: signpath/github-action-submit-signing-request@f6fab66967157cd0cb21458b70a4dcf0d0c273eb # v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT }}
+          signing-policy-slug: ${{ vars.SIGNPATH_POLICY }}
+          github-artifact-id: ${{ steps.unsigned.outputs.artifact-id }}
+          wait-for-completion-timeout-in-seconds: 18000
+          output-artifact-directory: signed
+      - if: vars.SIGNPATH_ORGANIZATION_ID != ''
+        run: |
+          rm "dist/LoL - Settings Transfer.zip"
+          zip -j "dist/LoL - Settings Transfer.zip" "signed/LoL - Settings Transfer.exe"
+          cp "signed/LoL - Settings Transfer.exe" dist/
+
+      # Preuve signée par GitHub que ces fichiers viennent bien de ce code. Réservée aux dépôts publics.
+      - if: github.event.repository.private == false
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4
+        with:
+          subject-path: |
+            dist/LoL - Settings Transfer.exe
+            dist/LoL - Settings Transfer.zip
+
       # Le tag peut venir d'une version déjà publiée sur le site : on la complète au lieu d'en créer une autre.
       - run: |
-          gh release view "$TAG" || gh release create "$TAG" --verify-tag --prerelease
+          gh release view "$TAG" || gh release create "$TAG" --verify-tag
           gh release edit "$TAG" --title "LoL - Settings Transfer $TAG" --notes-file docs/release-notes.md
           gh release upload "$TAG" "dist/LoL - Settings Transfer.zip" --clobber
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.ref_name }}

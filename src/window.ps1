@@ -3,6 +3,7 @@ try {
     [Console]::OutputEncoding = New-Object Text.UTF8Encoding $false
     . $engine
     $lang = Get-SavedLanguage
+    $updates = Get-SavedUpdates
     Move-OldSaves
     if (-not (Get-Command curl.exe -ErrorAction SilentlyContinue)) { throw (M 'x.curl') }
 
@@ -106,7 +107,7 @@ try {
 
     # Tous les textes fixes. Le reste est refait par Update-View et Show-Report.
     function Update-Texts {
-        $ui.Credit.Text = L 'credit'
+        $ui.Credit.Text = L 'credit' $appVersion
         $ui.Language.Tag = $languages[$lang]
         $names = [Windows.Automation.AutomationProperties]
         $names::SetName($ui.Language, (L 'lang')); $names::SetName($ui.BtnMin, (L 'btn.min')); $names::SetName($ui.BtnClose, (L 'btn.close')); $names::SetName($ui.Saves, (L 'btn.saves'))
@@ -115,6 +116,11 @@ try {
         foreach ($i in 1..5) { $words = $ui.HelpList.Children[$i - 1].Children[1].Children; $words[0].Text = L "help.title$i"; $words[1].Text = L "help.$i" }
         foreach ($cat in $categories) { $boxes[$cat].Content.Children[0].Text = L "cat.$cat"; $names::SetName($boxes[$cat], (L "cat.$cat")) }
         $ui.Saves.Tag = L 'btn.saves'
+        $check = New-Object Windows.Controls.StackPanel
+        $hint = New-Text (L 'upd.hint') 13 $grey; $hint.Margin = '0,4,0,0'; $hint.LineHeight = 19
+        $null = $check.Children.Add((New-Text (L 'upd.check') 14)); $null = $check.Children.Add($hint)
+        $ui.HelpUpdates.Content = $check; $names::SetName($ui.HelpUpdates, (L 'upd.check'))
+        Update-Update
         $ui.Toast.Visibility = 'Collapsed'
         $ui.Runes.Visibility = 'Collapsed'
         Update-Saves
@@ -357,6 +363,57 @@ try {
             Cats = $lastReport.Cats; Runes = $null; DropRunes = $lastReport.NewRunes; DropSets = $lastReport.NewSets } (M 'work.undo' $live.Name)
     })
 
+    # ---------- mise à jour ----------
+    # $update : '' (proposée), 'loading' (téléchargement) ou le message d'erreur.
+    $update = ''
+    $updateSeen = $false
+    function Update-Update {
+        if (-not ($new = $sync.Update)) { return }
+        $loading = $update -eq 'loading'; $failed = $update -and -not $loading
+        $ui.BtnUpdate.Content = L 'upd.pill' $new.Version
+        $ui.BtnUpdate.Visibility = 'Visible'
+        $ui.UpdateTitle.Text = if ($failed) { L 'upd.failtitle' } else { L 'upd.title' $new.Version }
+        $ui.UpdateText.Text = if ($failed) { L 'upd.fail' $update } else { L 'upd.text' $appVersion }
+        $ui.BtnUpdateNews.Content = L 'upd.news'
+        $ui.BtnUpdateNews.Visibility = if ($failed) { 'Collapsed' } else { 'Visible' }
+        $ui.BtnUpdateGo.Content = L $(if ($failed) { 'upd.page' } elseif ($loading) { 'upd.loading' } else { 'upd.go' })
+        $ui.BtnUpdateGo.IsEnabled = -not $loading
+        $ui.BtnUpdateLater.Content = L 'upd.later'
+        $ui.BtnUpdateLater.Visibility = if ($loading) { 'Collapsed' } else { 'Visible' }
+    }
+    function Show-Update($Open) {
+        if ($Open) { Update-Update }
+        $ui.Update.Visibility = if ($Open) { 'Visible' } else { 'Collapsed' }
+        $null = $(if ($Open) { $ui.BtnUpdateGo } else { $ui.BtnUpdate }).Focus()
+    }
+    $ui.BtnUpdate.Add_Click({ if ($busy) { Show-Toast (M 'st.busy') } else { Show-Update $true } })
+    $ui.BtnUpdateLater.Add_Click({ $script:update = ''; Show-Update $false })
+    $ui.BtnUpdateNews.Add_Click({ Start-Process $sync.Update.Page })
+    $ui.BtnUpdateGo.Add_Click({
+        if ($update) { Start-Process $sync.Update.Page; return }
+        $script:update = 'loading'
+        Update-Update
+        Start-Background 'try { $sync.UpdateFile = Save-Update $sync.Update $env:SELF } catch { $sync.UpdateError = $_.Exception.Message }'
+    })
+    $ui.HelpUpdates.IsChecked = $updates
+    $ui.HelpUpdates.Add_Click({ $script:updates = [bool]$ui.HelpUpdates.IsChecked; Save-Choices })
+
+    function Watch-Update {
+        # Proposée d'office au lancement seulement : après, la pastille en haut suffit.
+        if ($sync.Update -and -not $updateSeen) {
+            $script:updateSeen = $true
+            Update-Update
+            if (-not ($busy -or $source -or $reading) -and $ui.Help.Visibility -ne 'Visible') { Show-Update $true }
+        }
+        if ($sync.UpdateFile) {
+            $file = $sync.UpdateFile; $sync.UpdateFile = $null
+            try { Install-Update $file $env:SELF } catch { $sync.UpdateError = $_.Exception.Message; return }
+            try { Start-Process -FilePath $env:SELF; $window.Close() }
+            catch { $ui.BtnUpdate.Visibility = 'Collapsed'; $ui.Update.Visibility = 'Collapsed'; Show-Toast (M 'upd.reopen') }
+        }
+        if ($sync.UpdateError) { $script:update = T $sync.UpdateError; $sync.UpdateError = $null; Update-Update }
+    }
+
     # ---------- étapes ----------
     function Reset-Source {
         if ($busy) { return }
@@ -385,7 +442,8 @@ try {
     })
 
     function Show-Help($Open) {
-        $ui.Runes.Visibility = 'Collapsed'
+        if ($update -eq 'loading') { return }
+        $ui.Runes.Visibility = 'Collapsed'; $ui.Update.Visibility = 'Collapsed'
         $ui.Help.Visibility = if ($Open) { 'Visible' } else { 'Collapsed' }
         $null = $(if ($Open) { $ui.BtnHelpClose } else { $ui.BtnHelp }).Focus()
     }
@@ -393,6 +451,7 @@ try {
     $ui.BtnHelpClose.Add_Click({ Show-Help $false })
     $window.Add_PreviewKeyDown({
         if ($_.Key -ne 'Escape') { return }
+        if ($ui.Update.Visibility -eq 'Visible') { if ($update -ne 'loading') { $script:update = ''; Show-Update $false }; $_.Handled = $true; return }
         if ($ui.Help.Visibility -eq 'Visible') { Show-Help $false; $_.Handled = $true }
         elseif ($ui.Runes.Visibility -eq 'Visible') { $ui.Runes.Visibility = 'Collapsed'; $_.Handled = $true }
     })
@@ -476,21 +535,27 @@ try {
             Update-Saves
             if ($r.Source) { $script:source = $r.Source } else { Show-Report $r.Report }
         }
+        Watch-Update
         Update-View
     })
     # Fermer pendant l'écriture laisserait le compte B à moitié réglé.
     $window.Add_Closing({ if ($busy) { $_.Cancel = $true; Show-Toast (M 'st.busy') } })
 
-    $runspace = [RunspaceFactory]::CreateRunspace()
-    $runspace.Open()
-    $runspace.SessionStateProxy.SetVariable('sync', $sync)
-    $job = [PowerShell]::Create()
-    $job.Runspace = $runspace
-    $null = $job.AddScript("$engine`n$worker").BeginInvoke()
+    function Start-Background($Code) {
+        $runspace = [RunspaceFactory]::CreateRunspace()
+        $runspace.Open()
+        $runspace.SessionStateProxy.SetVariable('sync', $sync)
+        $job = [PowerShell]::Create()
+        $job.Runspace = $runspace
+        $null = $job.AddScript("$engine`n$Code").BeginInvoke()
+    }
+    Start-Background $worker
+    # Sans internet ou sans réponse de GitHub, l'outil marche pareil. Le .cmd des tests ne se met pas à jour.
+    if ($updates -and $env:SELF -like '*.exe') { Start-Background 'try { $sync.Update = Find-Update } catch { }' }
 
     Update-Texts
     $ui.Language.SelectedIndex = @($languages.Keys).IndexOf($lang)
-    $ui.Language.Add_SelectionChanged({ $script:lang = $ui.Language.SelectedItem.Tag; Update-Texts; Save-Language })
+    $ui.Language.Add_SelectionChanged({ $script:lang = $ui.Language.SelectedItem.Tag; Update-Texts; Save-Choices })
     $timer.Start()
     $null = $window.ShowDialog()
     $sync.Stop = $true

@@ -74,15 +74,20 @@ function Format-Report($R) {
     $lines -join "`r`n"
 }
 
+# Chercher les nouvelles versions au lancement : oui, sauf si on l'a désactivé.
+function Get-SavedUpdates {
+    try { ([IO.File]::ReadAllText([IO.Path]::Combine($backupRoot, 'settings.json')) | ConvertFrom-Json).updates -ne $false } catch { $true }
+}
+
 # La langue choisie, gardée à côté des sauvegardes.
 function Get-SavedLanguage {
     try { $saved = ([IO.File]::ReadAllText([IO.Path]::Combine($backupRoot, 'settings.json')) | ConvertFrom-Json).language } catch { $saved = '' }
     if ($languages.Contains("$saved")) { "$saved" } else { 'en' }
 }
-function Save-Language {
+function Save-Choices {
     try {
         $null = New-Item -ItemType Directory -Force -Path $backupRoot
-        [IO.File]::WriteAllText([IO.Path]::Combine($backupRoot, 'settings.json'), (ConvertTo-Json @{ language = $lang }))
+        [IO.File]::WriteAllText([IO.Path]::Combine($backupRoot, 'settings.json'), (ConvertTo-Json @{ language = $lang; updates = $updates }))
     } catch { }
 }
 

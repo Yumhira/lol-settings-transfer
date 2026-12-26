@@ -12,6 +12,7 @@ $engine = {
 $ErrorActionPreference = 'Stop'
 $appName = 'LoL - Settings Transfer'
 $appVersion = '1.0'
+$updateRepo = 'Yumhira/lol-settings-transfer'
 # Vide si le dossier Documents est introuvable (redirection cassée) : on garde alors tout à côté de l'outil.
 $documents = [Environment]::GetFolderPath('MyDocuments')
 if (-not $documents) { $documents = Split-Path -Parent $env:SELF }
@@ -396,6 +397,51 @@ function Get-Verdict($R) {
     # Annuler n'a de sens que s'il y a une sauvegarde et que quelque chose a pu bouger.
     $R.CanUndo = [bool]($R.Started -and $R.BackupDir -and -not $R.Undo -and ($changed -or $R.Removed -or $R.Errors -or $R.Bad -or -not $R.Checked))
     $R
+}
+
+# ---------- mises à jour ----------
+# OutFile est créé dans le dossier temporaire.
+function Get-Web($Url, $OutFile, $Seconds) {
+    Push-Location -LiteralPath ([IO.Path]::GetTempPath())
+    try {
+        & curl.exe -sfL --proto '=https' --proto-redir '=https' -m $Seconds -A $appName -o $OutFile $Url
+        if ($LASTEXITCODE) { throw "curl $LASTEXITCODE" }
+    } finally { Pop-Location }
+    [IO.Path]::Combine([IO.Path]::GetTempPath(), $OutFile)
+}
+
+# La dernière version publiée, si elle est plus récente que celle-ci. Une version dont le zip n'est pas encore en ligne ne compte pas.
+function Find-Update {
+    $last = [IO.File]::ReadAllText((Get-Web "https://api.github.com/repos/$updateRepo/releases/latest" 'lol-transfert-maj.json' 10)) | ConvertFrom-Json
+    if ($last.tag_name -notmatch '^v?(\d+(\.\d+){1,3})$' -or [version]$Matches[1] -le [version]$appVersion) { return }
+    $version = $Matches[1]
+    $zip = @($last.assets | Where-Object { $_.name -like '*.zip' })[0]
+    if ("$($zip.digest)" -notmatch '^sha256:[0-9a-f]{64}$' -or -not "$($zip.browser_download_url)".StartsWith("https://github.com/$updateRepo/releases/download/", [StringComparison]::Ordinal)) { return }
+    @{ Version = $version; Url = $zip.browser_download_url; Hash = $zip.digest; Page = "https://github.com/$updateRepo/releases/tag/$($last.tag_name)" }
+}
+
+# Télécharge et vérifie la nouvelle version, puis la pose à côté de l'ancienne. Rien n'est encore remplacé.
+function Save-Update($Update, $Self) {
+    $zip = Get-Web $Update.Url 'lol-transfert-maj.zip' 180
+    try {
+        if ("sha256:$((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash)" -ne $Update.Hash) { throw (M 'x.badfile') }
+        Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
+        $archive = [IO.Compression.ZipFile]::OpenRead($zip)
+        try {
+            $entry = @($archive.Entries | Where-Object { $_.Name -like '*.exe' })[0]
+            if (-not $entry) { throw (M 'x.badfile') }
+            [IO.Compression.ZipFileExtensions]::ExtractToFile($entry, "$Self.new", $true)
+        } finally { $archive.Dispose() }
+    } finally { Remove-Item -LiteralPath $zip -ErrorAction SilentlyContinue }
+    "$Self.new"
+}
+
+# Le lanceur ne reste pas ouvert : son fichier peut être remplacé pendant que l'outil tourne. En cas d'échec, l'ancien revient.
+function Install-Update($New, $Self) {
+    if (Test-Path -LiteralPath "$Self.old") { Remove-Item -LiteralPath "$Self.old" -Force }
+    [IO.File]::Move($Self, "$Self.old")
+    try { [IO.File]::Move($New, $Self) } catch { [IO.File]::Move("$Self.old", $Self); throw }
+    Remove-Item -LiteralPath "$Self.old" -Force -ErrorAction SilentlyContinue
 }
 
 function Get-Live($Previous) {

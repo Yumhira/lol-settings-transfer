@@ -1,17 +1,19 @@
 #pragma code_page(65001)
 1 ICON "app.ico"
 1 24 "app.manifest"
+// Le script PowerShell, écrit par build.py.
+2 RCDATA "script.txt"
 1 VERSIONINFO
-FILEVERSION 1,0,0,0
-PRODUCTVERSION 1,0,0,0
+FILEVERSION @NUMBERS@
+PRODUCTVERSION @NUMBERS@
 BEGIN
  BLOCK "StringFileInfo" BEGIN BLOCK "040904B0" BEGIN
   VALUE "CompanyName", "Yumhira"
   VALUE "FileDescription", "LoL - Settings Transfer"
   VALUE "ProductName", "LoL - Settings Transfer"
   VALUE "LegalCopyright", "Yumhira"
-  VALUE "FileVersion", "1.0"
-  VALUE "ProductVersion", "1.0"
+  VALUE "FileVersion", "@VERSION@"
+  VALUE "ProductVersion", "@VERSION@"
   VALUE "Comments", "Unofficial tool, not endorsed by Riot Games"
  END END
  BLOCK "VarFileInfo" BEGIN VALUE "Translation", 0x0409, 1200 END
