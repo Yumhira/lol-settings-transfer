@@ -59,16 +59,6 @@ This tool has no account, no statistics and no server of its own. It makes two k
 - to the LoL client, on your own PC, to read and write your settings;
 - to GitHub, to look for a new version at startup, and to download it if you click **Update**. Like any website, GitHub sees your IP address ([its privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)). To turn this off, open **Instructions** and untick **Tell me about new versions**.
 
-## Code signing policy
-
-Releases are not signed yet. The project plans to apply to the [SignPath Foundation](https://signpath.org) program for open source projects, and the release workflow is ready for it. This section will be updated if the project is accepted.
-
-- Every release is built by [GitHub Actions](.github/workflows/build.yml) from the code in this repository, never on a personal computer.
-- Author, reviewer and approver: [Yumhira](https://github.com/Yumhira). Each release is approved by hand.
-- Privacy: see [above](#privacy).
-
-GitHub also signs a proof that a release was built from this code. To check it: `gh attestation verify LoL-Settings-Transfer.exe -R Yumhira/lol-settings-transfer`.
-
 ## License
 
 The code is under the [MIT license](LICENSE). It doesn't cover the images from League of Legends, which belong to Riot Games.
