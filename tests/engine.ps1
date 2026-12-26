@@ -39,6 +39,7 @@ try {
     $r = Get-Verdict (Set-Settings $all); $s = Get-State
     Check 'full transfer: everything is in place' ($r.Kind -eq 'ok' -and (Get-Total $r 'Ok') -eq (Get-Total $r 'Total'))
     Check 'full transfer: hotkeys follow, key above Tab included' ($s.keysB.evtCastSpell1 -like '`[a`]*' -and $s.keysB.evtChampionOnly -eq '[`]')
+    Check 'full transfer: the voice key follows, although the client keeps its own copy' ($s.keysB.evtPushToTalkTeam -eq '[<Unbound>]')
     Check 'full transfer: runes and item sets are added, the old ones stay' ($s.runesB.Count -eq 5 -and $s.setsB.Count -eq 3)
     Check 'full transfer: account A is untouched' $s.intactA
     $u = & $undo $r
@@ -56,6 +57,12 @@ try {
         $text = Format-Report $r
         Check "report in $lang" ($text -notmatch "[\x1e\x1f]|\{\d\}|\b(sum|rep|cat|err|title|name|bad)\.[a-z]")
     }
+    Set-Client @{ account = 'B'; slots = 9 }
+    $null = & $undo $r
+
+    Set-Client @{ account = 'B'; slots = 9; ignore = @('evtPushToTalkTeam') }
+    $r = Get-Verdict (Set-Settings $all); $lang = 'en'
+    Check 'hotkey that cannot be emptied: the report says so in words' ((Format-Report $r) -match 'evtPushToTalkTeam.*nothing')
     Set-Client @{ account = 'B'; slots = 9 }
     $null = & $undo $r
 

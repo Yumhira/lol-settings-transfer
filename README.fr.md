@@ -48,7 +48,7 @@ Le client LoL ne donne pas accès à ces réglages, il faut donc les faire dans 
 - **Rien ne quitte ton PC.** L'outil parle seulement au client LoL, sur ta machine.
 - **Il ne touche pas au jeu lui-même.** Il lit et écrit les réglages par l'API locale du client, et attend si tu es en partie.
 - **Il n'est pas officiel.** Riot Games ne l'a ni vérifié ni approuvé, tu l'utilises donc à tes risques.
-- **Il est tout récent.** La version 1.0 passe ses tests avec un faux client LoL. Une version précédente a servi sur de vrais comptes ; les pages de runes, les sets d'objets et la nouvelle interface doivent encore l'être. En cas de souci, ouvre une issue et colle le rapport.
+- **Il est tout récent.** La version 1.0 a déjà copié les touches et les réglages de jeu entre de vrais comptes. Les pages de runes et les sets d'objets n'ont été testés qu'avec un faux client LoL pour l'instant. En cas de souci, ouvre une issue et colle le rapport.
 
 ## Le compiler toi-même
 

@@ -68,9 +68,9 @@ function Invoke-Lcu($Method, $Path, $Body, $OutFile) {
 
 function Get-Me { Invoke-Lcu GET '/lol-summoner/v1/current-summoner' | ConvertFrom-Json }
 
-# Le client relit 0.13 comme 0.12999999523162842 ou 0.12999999523162845, et une touche vide comme null : même réglage.
+# Le client relit 0.13 comme 0.12999999523162842 ou 0.12999999523162845, et « aucune touche » s'écrit de trois façons (null, vide, <Unbound>) : même réglage.
 function ConvertTo-Comparable($Value) {
-    if ($null -eq $Value) { return '""' }
+    if ($null -eq $Value -or $Value -match '^(\[<Unbound>\],?)+$') { return '""' }
     if ($Value -is [double] -or $Value -is [decimal] -or $Value -is [single]) { return [Math]::Round([double]$Value, 4).ToString([Globalization.CultureInfo]::InvariantCulture) }
     ConvertTo-Json $Value -Compress -Depth 20
 }
@@ -234,6 +234,33 @@ function Set-ItemSets($Job, $Want, $Sets, $R) {
     $R.NewSets += @($new | ForEach-Object { Get-SetKey $_ })
 }
 
+# Le client peut garder une ancienne touche quand on lui écrit « aucune » par une valeur vide : on lui écrit alors <Unbound>.
+# Les touches pour parler sont à part : le chat vocal du client a sa propre copie et la remet. On le prévient, comme le fait le jeu.
+function Repair-Keys($Puuid, $Want, $Before) {
+    $unbound = '"[<Unbound>]"'
+    $voice = @{ evtPushToTalk = 'gameClientUpdatedPTTKey'; evtPushToTalkTeam = 'gameClientUpdatedTeamPTTKey' }
+    foreach ($name in $voice.Keys) {
+        $value = $Want["keys|GameEvents.$name"]
+        if ($null -eq $value -or $value -ceq $Before["keys|GameEvents.$name"]) { continue }
+        Assert-Same $Puuid
+        # Une version du client sans cette adresse ne doit pas bloquer le reste : la vérification finale dira ce qu'il en est.
+        try { $null = Invoke-Lcu POST "/lol-premade-voice/v1/$($voice[$name])" $(if ($value -eq '""') { $unbound } else { $value }) } catch { }
+    }
+    $now = ConvertTo-Flat (Invoke-Lcu GET '/lol-game-settings/v1/input-settings')
+    $sections = @{}
+    foreach ($key in $now.Keys) {
+        $value = $Want["keys|$key"]
+        $section, $name = $key -split '\.', 2
+        if ($null -eq $value -or $value -ceq $now[$key] -or ($value -ne '""' -and -not $voice[$name])) { continue }
+        if ($value -eq '""') { $value = $unbound }
+        $sections[$section] = @($sections[$section] | Where-Object { $_ }) + ('"' + $name + '":' + $value)
+    }
+    if (-not $sections.Count) { return }
+    $parts = foreach ($section in $sections.Keys) { '"' + $section + '":{' + ($sections[$section] -join ',') + '}' }
+    Assert-Same $Puuid
+    $null = Invoke-Lcu PATCH '/lol-game-settings/v1/input-settings' ('{' + ($parts -join ',') + '}')
+}
+
 # Ne s'arrête pas à la première erreur : chaque partie est tentée, puis tout est relu et comparé.
 # $Job : Dir, From, Me, Icon, Cats, Undo, Runes (pages choisies, $null pour toutes), ClearRunes, DropRunes, DropSets.
 function Set-Settings($Job) {
@@ -275,8 +302,10 @@ function Set-Settings($Job) {
         } catch { $r.Errors += M 'err.step' (M 'step.game') $_.Exception.Message }
     }
     if ('keys' -in $Job.Cats) {
-        try { Assert-Same $puuid; $null = Invoke-Lcu PATCH '/lol-game-settings/v1/input-settings' $texts['input-settings'] }
-        catch { $r.Errors += M 'err.step' (M 'cat.keys') $_.Exception.Message }
+        try {
+            Assert-Same $puuid; $null = Invoke-Lcu PATCH '/lol-game-settings/v1/input-settings' $texts['input-settings']
+            Repair-Keys $puuid $want $before
+        } catch { $r.Errors += M 'err.step' (M 'cat.keys') $_.Exception.Message }
     }
     $r.Saved = $true
     if ($chosen -or 'keys' -in $Job.Cats) {
@@ -318,6 +347,7 @@ function Set-Settings($Job) {
 
 # 0.30000001192092896 devient 0.3 : l'écart vient du format du client, pas du réglage.
 function Format-Value($Json) {
+    if ($Json -eq '""') { return M 'val.none' }
     if ($Json -match '^-?\d+\.\d+$') { "$([Math]::Round([double]$Json, 4))" } else { $Json.Trim('"') }
 }
 

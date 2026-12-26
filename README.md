@@ -48,7 +48,7 @@ The LoL client doesn't give access to these settings, so you set them in the gam
 - **Nothing leaves your PC.** The tool only talks to the LoL client on your own machine.
 - **It doesn't touch the game itself.** It reads and writes settings through the client's local API, and waits if you are in a game.
 - **It is unofficial.** Riot Games hasn't reviewed or approved it, so use it at your own risk.
-- **It is new.** Version 1.0 passes its tests against a simulated LoL client. An earlier version was used on real accounts; rune pages, item sets and this new interface still need that check. If something goes wrong, open an issue and paste the report.
+- **It is new.** Version 1.0 has copied hotkeys and game settings between real accounts. Rune pages and item sets have only been tested against a simulated LoL client so far. If something goes wrong, open an issue and paste the report.
 
 ## Build it yourself
 

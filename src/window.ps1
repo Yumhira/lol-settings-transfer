@@ -276,7 +276,7 @@ try {
         if ($parts[0] -ne (M 'bad.value')) { $text = T $Coded; return $text.Substring(0, 1).ToUpper() + $text.Substring(1) }
         $name = ($parts[2] -split '\.')[-1]
         if ($strings["name.$name"]) { $name = L "name.$name" }
-        , @((L 'err.step' (T $parts[1]) $name), (L 'bad.found' $parts[3] $parts[4]))
+        , @((L 'err.step' (T $parts[1]) $name), (L 'bad.found' (T $parts[3]) (T $parts[4])))
     }
 
     function Show-Report($R) {

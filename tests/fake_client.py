@@ -59,11 +59,11 @@ PRESETS = [rune_page(50 + i, f'Préréglage {i}', 8000, editable=False) for i in
 
 ACCOUNTS = {
     'A': {'me': {'gameName': 'Élodie', 'tagLine': 'EUW', 'puuid': 'A', 'profileIconId': 1, 'summonerId': 10}, 'game': GAME_A,
-          'keys': hotkeys('azerdf', evtChampionOnly='[`]'), 'slots': 10,
+          'keys': hotkeys('azerdf', evtChampionOnly='[`]', evtPushToTalkTeam=''), 'voice': '', 'slots': 10,
           'runes': PRESETS + [rune_page(1, 'Jinx "ADC"', 8000), rune_page(2, 'Thresh été', 8400, 1), rune_page(3, 'Ahri mid', 8200, 2), rune_page(4, 'Lee Sin jgl', 8000, 3)],
           'sets': [item_set('u1', 'Jinx crit', 222, '1055', '3006'), item_set('u2', 'Thresh tank', 412, '3190')]},
     'B': {'me': {'gameName': 'Smurf du dimanche', 'tagLine': '0001', 'puuid': 'B', 'profileIconId': 2, 'summonerId': 11}, 'game': GAME_B,
-          'keys': hotkeys('qwerfd', evt4='[p]', evtOnlyB='[b]', evtChampionOnly='[<Unbound>]'), 'slots': 4,
+          'keys': hotkeys('qwerfd', evt4='[p]', evtOnlyB='[b]', evtChampionOnly='[<Unbound>]', evtPushToTalkTeam='[0]'), 'voice': '[0]', 'slots': 4,
           'runes': PRESETS + [rune_page(11, 'Vieille page', 8000, 7), rune_page(12, 'Ahri mid', 8200, 2)],
           'sets': [item_set('u9', 'Set perso de B', 1, '1055')]},
 }
@@ -116,6 +116,12 @@ class Client(BaseHTTPRequestHandler):
         if path.endswith('/ready') or path.endswith('/save'):
             return self.reply(True)
 
+        if path == '/lol-premade-voice/v1/gameClientUpdatedTeamPTTKey':
+            if 'evtPushToTalkTeam' not in control.get('ignore', []):
+                account['voice'] = account['keys']['GameEvents']['evtPushToTalkTeam'] = json.loads(body)
+                write_state()
+            return self.reply(code=204)
+
         if path.startswith('/lol-perks/v1/'):
             own = [p for p in account['runes'] if p['isEditable']]
             slots = control.get('slots', account['slots'])
@@ -151,6 +157,8 @@ class Client(BaseHTTPRequestHandler):
                 return self.reply({'message': 'bad'}, 400)
             for section, values in json.loads(body).items():
                 account[kind].setdefault(section, {}).update({k: v for k, v in values.items() if k not in control.get('ignore', [])})
+            if kind == 'keys':  # comme le vrai client : le chat vocal remet sa propre touche
+                account['keys']['GameEvents']['evtPushToTalkTeam'] = account['voice']
             write_state()
         self.reply(account[kind])
 

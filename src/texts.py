@@ -131,6 +131,7 @@ S={
 'three.text':["From {0} to {1}.\nTurn off what you don't want.", 'De {0} vers {1}.\nDésactive ce que tu ne veux pas.', 'De {0} a {1}.\nDesactiva lo que no quieras.', 'Von {0} zu {1}.\nSchalte aus, was du nicht willst.', 'Da {0} a {1}.\nDisattiva ciò che non vuoi.', 'De {0} para {1}.\nDesative o que não quiser.'],
 'three.same':['From {0} to {1}.\nEverything is already the same.', 'De {0} vers {1}.\nTout est déjà pareil.', 'De {0} a {1}.\nYa es todo igual.', 'Von {0} zu {1}.\nAlles ist schon gleich.', 'Da {0} a {1}.\nÈ già tutto uguale.', 'De {0} para {1}.\nJá está tudo igual.'],
 'val.off':['Not copied', 'Pas copié', 'No se copia', 'Wird nicht kopiert', 'Non copiato', 'Não copiado'],
+'val.none':['nothing', 'rien', 'nada', 'nichts', 'niente', 'nada'],
 'val.same':['Already the same', 'Déjà pareil', 'Ya es igual', 'Schon gleich', 'Già uguale', 'Já está igual'],
 'btn.all':['Copy everything', 'Tout copier', 'Copiar todo', 'Alles kopieren', 'Copia tutto', 'Copiar tudo'],
 'btn.some':['Copy my selection', 'Copier ma sélection', 'Copiar mi selección', 'Auswahl kopieren', 'Copia la selezione', 'Copiar a seleção'],
