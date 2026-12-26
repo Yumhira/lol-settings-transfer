@@ -33,34 +33,31 @@ try {
         $t
     }
 
-    # Une icône de compte : l'anneau, le rond (image, initiale, ou silhouette quand il n'y a personne).
+    # Une icône de compte : l'anneau, le rond (image ou initiale).
     foreach ($a in ('Av1', $gold, 8), ('Av2A', $gold, 7), ('Av2B', $teal, 7), ('Av3A', $gold, 5), ('Av3B', $teal, 5), ('Av4', $null, 0)) {
         $size = $ui[$a[0]].Width
         $null = $ui[$a[0]].Children.Add((New-Object Windows.Shapes.Ellipse -Property @{ Margin = $(if ($a[2]) { $a[2] - 1 } else { 0 }) }))
         if ($a[2]) { $null = $ui[$a[0]].Children.Add((New-Object Windows.Shapes.Ellipse -Property @{ Stroke = $a[1]; StrokeThickness = $a[2] })) }
         else { $null = $ui[$a[0]].Children.Add((New-Object Windows.Controls.Grid)) }
         $null = $ui[$a[0]].Children.Add((New-Object Windows.Controls.TextBlock -Property @{ FontSize = $size * 0.36; FontWeight = 'Bold'; HorizontalAlignment = 'Center'; VerticalAlignment = 'Center' }))
-        $null = $ui[$a[0]].Children.Add((New-Object Windows.Shapes.Path -Property @{ Data = [Windows.Media.Geometry]::Parse('M31,16 A8,8 0 1 1 15,16 A8,8 0 1 1 31,16 M8,40 C9,31 15,27 23,27 C31,27 37,31 38,40'); Stroke = $window.FindResource('Texte'); StrokeThickness = 3.5
-            StrokeStartLineCap = 'Round'; StrokeEndLineCap = 'Round'; Width = 46; Height = 46; HorizontalAlignment = 'Center'; VerticalAlignment = 'Center' }))
     }
+    function New-ImageBrush([byte[]]$Bytes) {
+        $image = New-Object Windows.Media.Imaging.BitmapImage
+        $image.BeginInit()
+        $image.CacheOption = 'OnLoad'
+        $image.StreamSource = New-Object IO.MemoryStream (, $Bytes)
+        $image.EndInit()
+        New-Object Windows.Media.ImageBrush $image
+    }
+    # Tant qu'aucun compte n'est détecté : src/no-account.jpg, glissée ici par build.py.
+    $nobody = New-ImageBrush ([Convert]::FromBase64String('@@NO_ACCOUNT@@'))
+
     function Set-Avatar($Name, $Account) {
-        $fill, $null, $letter, $person = $ui[$Name].Children
-        $brush = $card
-        $letter.Text = ''
-        if ($Account.Name) { $letter.Text = $Account.Name.Substring(0, 1).ToUpper() }
-        if ($Account.Icon) {
-            try {
-                $image = New-Object Windows.Media.Imaging.BitmapImage
-                $image.BeginInit()
-                $image.CacheOption = 'OnLoad'
-                $image.StreamSource = New-Object IO.MemoryStream (, [byte[]]$Account.Icon)
-                $image.EndInit()
-                $brush = New-Object Windows.Media.ImageBrush $image
-                $letter.Text = ''
-            } catch { }
-        }
+        $fill, $null, $letter = $ui[$Name].Children
+        $brush = if ($Account.Name) { $card } else { $nobody }
+        $letter.Text = if ($Account.Name) { $Account.Name.Substring(0, 1).ToUpper() } else { '' }
+        if ($Account.Icon) { try { $brush = New-ImageBrush $Account.Icon; $letter.Text = '' } catch { } }
         $fill.Fill = $brush
-        $person.Visibility = if ($Account.Name) { 'Collapsed' } else { 'Visible' }
     }
 
     $boxes = @{}

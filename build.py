@@ -5,6 +5,7 @@
 
 Produit dans dist/ : le .cmd, et le .exe plus le .zip si le compilateur MinGW-w64 est installé.
 """
+import base64
 import re
 import shutil
 import subprocess
@@ -39,7 +40,8 @@ def assemble():
     problems += [f'texte inconnu : {i}' for i in sorted(ids) if i not in texts.S and not i.endswith(('.jpg', '.json', '.exe'))]
     if problems:
         sys.exit('\n'.join(problems))
-    return code.replace('@@TEXTS@@', texts.ps())
+    icon = base64.b64encode((SRC / 'no-account.jpg').read_bytes()).decode()
+    return code.replace('@@TEXTS@@', texts.ps()).replace('@@NO_ACCOUNT@@', icon)
 
 
 def build_exe(script):
