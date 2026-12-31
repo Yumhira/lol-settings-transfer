@@ -167,11 +167,11 @@ try {
         if ($panel -eq 1) {
             Set-Avatar 'Av1' $live
             $ui.Who1.Text = if ($live.Me) { "$($live.Name)$($live.Tag)" } else { '' }
-            $ui.Title1.Text = if ($live.Me) { L 'one.title' $live.Name } else { T $live.Title }
-            $ui.Text1.Text = if ($live.Me) { L 'one.text' } else { T $live.Msg }
+            $ui.Title1.Text = if ($live.Defaults) { L 'def.title' $live.Name } elseif ($live.Me) { L 'one.title' $live.Name } else { T $live.Title }
+            $ui.Text1.Text = if ($live.Defaults) { L 'def.text' } elseif ($live.Me) { L 'one.text' } else { T $live.Msg }
             $ui.BtnA.Visibility = if ($live.Me) { 'Visible' } else { 'Collapsed' }
             $ui.BtnA.IsEnabled = -not $busy
-            $ui.BtnA.Content = if ($busy) { L 'st.copying' } else { L 'btn.copy' }
+            $ui.BtnA.Content = L $(if ($busy) { 'st.copying' } elseif ($live.Defaults) { 'btn.copyanyway' } else { 'btn.copy' })
             $ui.Saves.Visibility = if (-not $busy -and $ui.Saves.Items.Count) { 'Visible' } else { 'Hidden' }
         }
         if ($panel -eq 2) {

@@ -78,6 +78,14 @@ try {
     $r = Get-Verdict (Set-Settings $all)
     Check 'wrong account logged in: nothing is written' ($r.Kind -eq 'impossible' -and (Get-State).intactA)
 
+    # LoL's original hotkeys, shown when Riot's server didn't answer.
+    $factory = @{}
+    foreach ($p in $defaultKeys.PSObject.Properties) { $factory["keys|$($p.Name)"] = if ($p.Value -in 'true', 'false') { $p.Value } else { "`"$($p.Value)`"" } }
+    $factory['keys|GameEvents.evtCastAvatarSpell1'] = '"[D]"'; $factory['keys|GameEvents.evtSelfCastSpell1'] = '"[Alt] [q],"'; $factory['keys|GameEvents.evtPushToTalk'] = '""'
+    $mine = $factory.Clone()
+    foreach ($n in 1..4) { $mine["keys|GameEvents.evtCastSpell$n"] = '""'; $mine["keys|GameEvents.evtSmartCastSpell$n"] = '"[q]"' }
+    Check 'the original hotkeys of LoL are recognised, changed ones are not' ((Test-Defaults $factory) -and -not (Test-Defaults $mine) -and -not (Test-Defaults @{}))
+
     # Updates, with a pretend GitHub: Get-Web copies local files instead.
     $realWeb = ${function:Get-Web}
     $self = "$work/my tool.exe"

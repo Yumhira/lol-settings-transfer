@@ -40,7 +40,7 @@ def assemble():
     if problems:
         sys.exit('\n'.join(problems))
     icon = base64.b64encode((SRC / 'no-account.jpg').read_bytes()).decode()
-    return code.replace('@@TEXTS@@', texts.ps()).replace('@@NO_ACCOUNT@@', icon)
+    return code.replace('@@TEXTS@@', texts.ps()).replace('@@NO_ACCOUNT@@', icon).replace('@@DEFAULT_KEYS@@', read('default-keys.json').strip())
 
 
 def build_exe(script):

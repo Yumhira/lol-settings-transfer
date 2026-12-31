@@ -43,12 +43,14 @@ Le client LoL ne donne pas accès à ces réglages, il faut donc les faire dans 
 - mode, zoom et secousses de caméra
 - taille et position du chat et de la boutique
 - affichage des FPS
+- ping « vision ennemie » : LoL garde cette touche sur le PC, pas sur le compte, et la cache à l'outil
 
 ## Bon à savoir
 
 - **Aucun mot de passe.** Tu te connectes dans le client LoL. L'outil ne demande jamais tes identifiants.
 - **Tes réglages restent sur ton PC.** L'outil parle au client LoL, sur ta machine. Au lancement, il demande aussi à GitHub sa dernière version, sans rien envoyer sur toi ni sur tes comptes. Ça se désactive dans **Instructions**. Le détail est dans le [README anglais](README.md#privacy).
 - **Il ne touche pas au jeu lui-même.** Il lit et écrit les réglages par l'API locale du client, et attend si tu es en partie.
+- **Il te prévient si LoL n'a pas chargé tes réglages.** Quand le serveur de Riot ne répond pas à la connexion, LoL affiche ses touches d'origine à la place des tiennes. L'outil te le dit avant de les copier.
 - **Il n'est pas officiel.** Riot Games ne l'a ni vérifié ni approuvé, tu l'utilises donc à tes risques.
 - **Il est tout récent.** La version 1.0 a déjà copié les touches et les réglages de jeu entre de vrais comptes. Les pages de runes aussi. Les sets d'objets n'ont été testés qu'avec un faux client LoL pour l'instant. En cas de souci, ouvre une issue et colle le rapport.
 

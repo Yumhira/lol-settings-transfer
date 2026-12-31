@@ -11,7 +11,7 @@ exit /b
 $engine = {
 $ErrorActionPreference = 'Stop'
 $appName = 'LoL - Settings Transfer'
-$appVersion = '1.0'
+$appVersion = '1.1'
 $updateRepo = 'Yumhira/lol-settings-transfer'
 # Vide si le dossier Documents est introuvable (redirection cassée) : on garde alors tout à côté de l'outil.
 $documents = [Environment]::GetFolderPath('MyDocuments')
@@ -20,6 +20,10 @@ $backupRoot = Join-Path $documents $appName
 $kinds = 'game-settings', 'input-settings'
 $categories = 'keys', 'mouse', 'minimap', 'camera', 'sound', 'interface', 'runes', 'sets'
 $lists = 'runes', 'sets'
+# Les touches d'origine de LoL, sans celles qui sont vides.
+$defaultKeys = @'
+@@DEFAULT_KEYS@@
+'@ | ConvertFrom-Json
 
 # Un message est gardé sous forme codée (identifiant et valeurs) et traduit à l'affichage : changer de langue retraduit tout, rapport compris.
 # Seule la dernière valeur peut elle-même contenir un message avec des valeurs.
@@ -172,6 +176,18 @@ function Select-Game($Json, $Cats) {
         if ($pairs) { "$(ConvertTo-Json ([string]$section.Name)):{$($pairs -join ',')}" }
     }
     "{$($sections -join ',')}"
+}
+
+# Quand le serveur de Riot ne répond pas à la connexion, LoL affiche ses touches d'origine à la place de celles du compte.
+# Vrai si presque toutes les touches sont celles d'origine : quelques écarts suffisent si Riot en change une.
+function Test-Defaults($Flat) {
+    $seen = 0; $other = 0
+    foreach ($key in @($Flat.Keys -like 'keys|*')) {
+        $seen++
+        $value = $Flat[$key].Trim('"').ToLower() -replace '\s|,$', ''
+        if ($value -cne "$($defaultKeys.($key.Substring(5)))") { $other++ }
+    }
+    $seen -gt 100 -and $other -le 5
 }
 
 function Read-Source($Dir, $Name, $Tag, $Puuid) {
@@ -454,7 +470,8 @@ function Get-Live($Previous) {
             $room = [Math]::Max(0, $slots - @(Get-OwnPages $texts.runes).Count)
             $locked = $inventory.isCustomPageCreationUnlocked -eq $false
         } catch { $room = $null }
-        @{ Me = $me; Name = $me.gameName; Tag = "#$($me.tagLine)"; Keys = @(Get-Keys $texts['input-settings']); Flat = Get-Flat $texts; Icon = Get-Icon $me.profileIconId
+        $flat = Get-Flat $texts
+        @{ Me = $me; Name = $me.gameName; Tag = "#$($me.tagLine)"; Keys = @(Get-Keys $texts['input-settings']); Flat = $flat; Defaults = Test-Defaults $flat; Icon = Get-Icon $me.profileIconId
            Has = @{ 'runes' = [bool]$texts.runes; 'sets' = [bool]$texts.sets }; Room = $room; Slots = $slots; Locked = $locked }
     } catch { @{ Title = M 'live.loading'; Msg = M 'live.starting' } }
 }

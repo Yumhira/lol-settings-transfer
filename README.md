@@ -43,12 +43,14 @@ The LoL client doesn't give access to these settings, so you set them in the gam
 - camera mode, zoom and shake
 - size and position of the chat and shop
 - FPS display
+- "enemy vision" ping: LoL keeps this hotkey on the PC, not on the account, and hides it from the tool
 
 ## Good to know
 
 - **No password.** You log in through the LoL client. The tool never asks for your login.
 - **Your settings stay on your PC.** The tool talks to the LoL client on your own machine. At startup, it also asks GitHub for its latest version, without sending anything about you or your accounts. See [Privacy](#privacy).
 - **It doesn't touch the game itself.** It reads and writes settings through the client's local API, and waits if you are in a game.
+- **It warns you if LoL didn't load your settings.** When Riot's server doesn't answer at login, LoL shows its original hotkeys instead of yours. The tool tells you before copying them.
 - **It is unofficial.** Riot Games hasn't reviewed or approved it, so use it at your own risk.
 - **It is new.** Version 1.0 has copied hotkeys and game settings between real accounts. Rune pages have been copied too. Item sets have only been tested against a simulated LoL client so far. If something goes wrong, open an issue and paste the report.
 
